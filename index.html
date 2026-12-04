@@ -236,20 +236,12 @@
 
         <!-- 4. Ziel-Ladestand in % -->
         <div class="bg-slate-950/60 border border-slate-800/90 rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-2">
-            <label for="targetSocInput" class="text-sm font-semibold text-slate-200">Ziel-Ladestand (%)</label>
-            <div class="flex gap-1">
-              <button type="button" data-target="80" class="target-preset px-2 py-0.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer">80%</button>
-              <button type="button" data-target="90" class="target-preset px-2 py-0.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer">90%</button>
-              <button type="button" data-target="100" class="target-preset px-2 py-0.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer">100%</button>
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <input type="range" id="targetSocSlider" min="5" max="100" step="1" value="100" class="w-full accent-emerald-500 cursor-pointer">
-            <div class="relative w-24 shrink-0">
-              <input type="number" id="targetSocInput" min="5" max="100" step="1" value="100" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-2 pr-7 text-base font-bold text-white outline-none tabular-nums text-right">
-              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">%</span>
-            </div>
+          <div class="text-sm font-semibold text-slate-200 mb-2">Ziel-Ladestand</div>
+          <input type="hidden" id="targetSocInput" value="100">
+          <div class="seg" role="group" aria-label="Ziel-Ladestand">
+            <button type="button" data-target="80" class="target-preset">80 %</button>
+            <button type="button" data-target="90" class="target-preset">90 %</button>
+            <button type="button" data-target="100" class="target-preset">100 %</button>
           </div>
         </div>
 
@@ -397,7 +389,6 @@
         startSocInput: document.getElementById('startSocInput'),
         startKwhHint: document.getElementById('startKwhHint'),
         targetSocInput: document.getElementById('targetSocInput'),
-        targetSocSlider: document.getElementById('targetSocSlider'),
         capacityInput: document.getElementById('capacityInput'),
         efficiencyInput: document.getElementById('efficiencyInput'),
         overnightHint: document.getElementById('overnightHint'),
@@ -580,13 +571,19 @@
         }
       }
 
+      // aktiven Ziel-Button markieren
+      function markTarget() {
+        document.querySelectorAll('.target-preset').forEach((b) => b.classList.toggle('on', b.getAttribute('data-target') === String(els.targetSocInput.value)));
+      }
+
       // Werte in Eingabefelder schreiben
       function applyStateToInputs(state) {
         els.startTimeInput.value = state.startTime;
         els.powerInput.value = state.power;
         els.startSocInput.value = state.startSoc;
-        els.targetSocInput.value = state.targetSoc;
-        els.targetSocSlider.value = state.targetSoc;
+        // nur 80 / 90 / 100 – ältere Werte auf den nächsten einrasten
+        els.targetSocInput.value = [80, 90, 100].reduce((best, v) => Math.abs(v - state.targetSoc) < Math.abs(best - state.targetSoc) ? v : best, 100);
+        markTarget();
         els.capacityInput.value = state.capacity;
         els.efficiencyInput.value = state.efficiency;
         mode = state.mode === 'dc' ? 'dc' : 'ac';
@@ -753,19 +750,6 @@
         updateCalculation();
       });
 
-      els.targetSocSlider.addEventListener('input', () => {
-        els.targetSocInput.value = els.targetSocSlider.value;
-        saveState();
-        updateCalculation();
-      });
-
-      els.targetSocInput.addEventListener('input', () => {
-        const val = Math.min(100, Math.max(1, parseFloat(els.targetSocInput.value) || 100));
-        els.targetSocSlider.value = val;
-        saveState();
-        updateCalculation();
-      });
-
       // Weitere Eingaben
       [els.startTimeInput, els.powerInput, els.capacityInput, els.efficiencyInput].forEach((input) => {
         input.addEventListener('input', () => {
@@ -788,7 +772,7 @@
         btn.addEventListener('click', () => {
           const val = btn.getAttribute('data-target');
           els.targetSocInput.value = val;
-          els.targetSocSlider.value = val;
+          markTarget();
           saveState();
           updateCalculation();
         });
