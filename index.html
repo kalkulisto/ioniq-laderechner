@@ -308,6 +308,7 @@
           <div class="lb-field"><label for="lbPrice">Preis (€/kWh)</label><input type="number" id="lbPrice" min="0" step="0.01" inputmode="decimal"></div>
           <div class="lb-field"><label for="lbDuration">Dauer (Min)</label><input type="number" id="lbDuration" min="0" step="1" inputmode="numeric"></div>
           <div class="lb-field"><label>Kosten</label><div id="lbCostPreview" class="text-lg font-bold text-cyan-400 tabular-nums" style="padding:.375rem 0">0,00 €</div></div>
+          <div class="lb-field lb-full"><label for="lbOdo">Kilometerstand (optional, für Verbrauch)</label><input type="number" id="lbOdo" min="0" step="1" inputmode="numeric"><div id="lbOdoHint" class="lb-sub" style="margin-top:.25rem"></div></div>
           <div class="lb-field lb-full"><label for="lbNote">Notiz (optional)</label><input type="text" id="lbNote" maxlength="80" placeholder="z. B. Ionity Frechen, PV-Überschuss …"></div>
         </div>
         <p class="lb-sub" style="margin-top:.75rem">Vorausgefüllt mit der aktuellen Berechnung. Wenn die Wallbox oder Säule andere kWh anzeigt, trag am besten die ein.</p>
@@ -849,13 +850,13 @@
       const $ = (id) => document.getElementById(id);
       const lb = {
         form: $('lbForm'), date: $('lbDate'), mode: $('lbMode'), startSoc: $('lbStartSoc'), endSoc: $('lbEndSoc'),
-        kwh: $('lbKwh'), price: $('lbPrice'), duration: $('lbDuration'), note: $('lbNote'), costPreview: $('lbCostPreview'),
+        kwh: $('lbKwh'), price: $('lbPrice'), duration: $('lbDuration'), note: $('lbNote'), odo: $('lbOdo'), odoHint: $('lbOdoHint'), costPreview: $('lbCostPreview'),
         summary: $('lbSummary'), list: $('lbList'), empty: $('lbEmpty'), showAll: $('lbShowAll')
       };
       let showAllEntries = false;
 
       function loadLog() {
-        try { const a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a.map((e) => Object.assign(e, { mode: normMode(e.mode) })) : []; } catch (e) { return []; }
+        try { const a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a.map((e) => Object.assign(e, { mode: normMode(e.mode), odo: Number.isFinite(e.odo) ? e.odo : null })) : []; } catch (e) { return []; }
       }
       function saveLog(log) { try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (e) {} }
       function loadPrices() {
@@ -892,9 +893,42 @@
         lb.duration.value = c ? Math.round(c.elapsedMinutes) : '';
         lb.price.value = loadPrices()[m];
         lb.note.value = '';
+        lb.odo.value = '';
+        const lastOdo = loadLog().reduce((mx, e) => (Number.isFinite(e.odo) ? Math.max(mx, e.odo) : mx), -Infinity);
+        lb.odo.placeholder = Number.isFinite(lastOdo) ? 'zuletzt ' + fmtNum(lastOdo, 0) : 'z. B. 87500';
+        lb.odoHint.textContent = '';
         updateCostPreview();
         lb.form.hidden = false;
         lb.form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      // Verbrauch zwischen zwei Ladungen mit Kilometerstand
+      function computeSegments(log) {
+        const cap = Math.max(1, parseFloat(els.capacityInput.value) || 28);
+        const withOdo = log.filter((e) => Number.isFinite(e.odo)).sort((a, b) => a.odo - b.odo || a.date.localeCompare(b.date));
+        const segs = {};
+        for (let i = 1; i < withOdo.length; i++) {
+          const prev = withOdo[i - 1], cur = withOdo[i];
+          const km = cur.odo - prev.odo;
+          if (!(km > 0)) continue;
+          let kwh, viaSoc = false;
+          if (prev.endSoc != null && cur.startSoc != null && prev.endSoc >= cur.startSoc) {
+            kwh = (prev.endSoc - cur.startSoc) / 100 * cap; viaSoc = true;
+          } else {
+            kwh = cur.kwh; // Ersatz: nachgeladene kWh (inkl. Ladeverluste)
+          }
+          // Kosten: verbrauchte Energie zum Preis der vorherigen Ladung, inkl. deren Ladeverlust
+          let lossFactor = 1;
+          if (viaSoc && prev.startSoc != null && prev.endSoc > prev.startSoc && prev.kwh > 0) {
+            lossFactor = Math.min(1.5, Math.max(1, prev.kwh / ((prev.endSoc - prev.startSoc) / 100 * cap)));
+          }
+          const cost = kwh * (viaSoc ? lossFactor * prev.price : cur.price);
+          segs[cur.id] = { km, kwh, cost, viaSoc, month: cur.date.slice(0, 7) };
+        }
+        return segs;
+      }
+      function maxOdoBefore(log, date) {
+        return log.filter((e) => Number.isFinite(e.odo) && e.date <= date).reduce((m, e) => Math.max(m, e.odo), -Infinity);
       }
 
       function renderLog() {
@@ -920,17 +954,39 @@
           rows += '<tr class="total"><td>Gesamt</td><td>' + log.length + '</td><td>' + fmtNum(tKwh, 1) + '</td><td>' + fmtNum(tCost, 2) + ' €</td><td>' +
             (tKwh > 0 ? fmtNum(tCost / tKwh * 100, 1) : '–') + '</td></tr>';
           lb.summary.innerHTML = '<div class="lb-h3" style="margin-top:0">Monatsübersicht</div><table class="lb-table"><thead><tr><th>Monat</th><th>Ladungen</th><th>kWh</th><th>Kosten</th><th>ct/kWh</th></tr></thead><tbody>' + rows + '</tbody></table>';
+
+          // Verbrauch (nur wenn Kilometerstände vorhanden)
+          const segList = Object.values(computeSegments(log));
+          if (segList.length) {
+            const vm = {}; let vKm = 0, vKwh = 0, vCost = 0;
+            segList.forEach((g) => {
+              vm[g.month] = vm[g.month] || { km: 0, kwh: 0, cost: 0 };
+              vm[g.month].km += g.km; vm[g.month].kwh += g.kwh; vm[g.month].cost += g.cost;
+              vKm += g.km; vKwh += g.kwh; vCost += g.cost;
+            });
+            const vrow = (label, v, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + label + '</td><td>' + fmtNum(v.km, 0) + '</td><td>' +
+              fmtNum(v.kwh / v.km * 100, 1) + '</td><td>' + fmtNum(v.cost / v.km * 100, 2) + ' €</td></tr>';
+            let vrows = Object.keys(vm).sort().reverse().slice(0, 12).map((k) => {
+              const [y, mo] = k.split('-'); return vrow(MONTHS[+mo - 1] + ' ' + y, vm[k]);
+            }).join('');
+            vrows += vrow('Gesamt', { km: vKm, kwh: vKwh, cost: vCost }, 'total');
+            lb.summary.innerHTML += '<div class="lb-h3">Verbrauch</div><table class="lb-table"><thead><tr><th>Monat</th><th>km</th><th>kWh/100 km</th><th>€/100 km</th></tr></thead><tbody>' + vrows + '</tbody></table>' +
+              '<p class="lb-sub mt-1">Berechnet aus Kilometerstand und Ladestand zwischen zwei Ladungen (Akku-Energie bei 28 kWh).</p>';
+          }
         } else {
           lb.summary.innerHTML = '';
         }
 
         // Einträge
         const shown = showAllEntries ? log : log.slice(0, 10);
+        const segs = computeSegments(log);
         lb.list.innerHTML = log.length ? '<div class="lb-h3">Ladungen</div>' + shown.map((e) => {
           const isDc = e.mode === 'DC50' || e.mode === 'HPC';
           const socPart = (e.startSoc !== '' && e.endSoc !== '' && e.startSoc != null && e.endSoc != null) ? e.startSoc + ' → ' + e.endSoc + ' %' : '';
           const durPart = e.duration ? fmtDurationHhMm(e.duration) + ' Std' : '';
-          const sub = [socPart, durPart, e.note ? esc(e.note) : ''].filter(Boolean).join(' · ');
+          const g = segs[e.id];
+          const odoPart = Number.isFinite(e.odo) ? fmtNum(e.odo, 0) + ' km' + (g ? ' (+' + fmtNum(g.km, 0) + ' km, ' + fmtNum(g.kwh / g.km * 100, 1) + ' kWh/100 km)' : '') : '';
+          const sub = [socPart, durPart, odoPart, e.note ? esc(e.note) : ''].filter(Boolean).join(' · ');
           return '<div class="lb-entry"><div><div class="text-sm font-semibold text-white"><span class="lb-tag ' + (isDc ? 'dc' : 'ac') + '">' + MODE_LABEL[e.mode] + '</span>' +
             fmtDateDe(e.date) + '</div>' + (sub ? '<div class="lb-sub mt-0.5">' + sub + '</div>' : '') + '</div>' +
             '<div class="flex items-center gap-3"><div class="text-right"><div class="text-sm font-bold text-white tabular-nums">' + fmtNum(e.kwh, 2) + ' kWh</div>' +
@@ -942,6 +998,10 @@
       }
 
       $('lbNewBtn').addEventListener('click', openForm);
+      lb.odo.addEventListener('input', () => {
+        const v = num(lb.odo.value), mx = maxOdoBefore(loadLog(), lb.date.value || '9999');
+        lb.odoHint.textContent = lb.odo.value && Number.isFinite(mx) && v < mx ? 'Achtung: kleiner als der letzte Stand (' + fmtNum(mx, 0) + ' km).' : '';
+      });
       $('lbCancel').addEventListener('click', () => { lb.form.hidden = true; });
       [lb.kwh, lb.price].forEach((i) => i.addEventListener('input', updateCostPreview));
       lb.mode.addEventListener('change', () => { lb.price.value = loadPrices()[lb.mode.value]; updateCostPreview(); });
@@ -956,7 +1016,7 @@
         const entry = {
           id: String(Date.now()), date: lb.date.value, mode: lb.mode.value,
           startSoc: optInt(lb.startSoc.value), endSoc: optInt(lb.endSoc.value),
-          kwh: kwh, price: price, duration: optInt(lb.duration.value), note: lb.note.value.trim()
+          kwh: kwh, price: price, duration: optInt(lb.duration.value), odo: optInt(lb.odo.value), note: lb.note.value.trim()
         };
         const log = loadLog(); log.push(entry); saveLog(log);
         const prices = loadPrices(); prices[entry.mode] = price;
@@ -985,14 +1045,14 @@
       });
 
       // CSV-Export (Semikolon, Dezimalkomma – passt für Excel DE)
-      const CSV_HEAD = ['Datum', 'Art', 'Start_%', 'Ende_%', 'kWh', 'Preis_EUR_kWh', 'Kosten_EUR', 'Dauer_min', 'Notiz', 'ID'];
+      const CSV_HEAD = ['Datum', 'Art', 'Start_%', 'Ende_%', 'kWh', 'Preis_EUR_kWh', 'Kosten_EUR', 'Dauer_min', 'Notiz', 'ID', 'km'];
       const dec = (n, d) => (n == null ? '' : Number(n).toFixed(d).replace('.', ','));
       const csvCell = (t) => { t = String(t ?? ''); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 
       $('lbExport').addEventListener('click', async () => {
         const log = loadLog().sort((a, b) => a.date.localeCompare(b.date));
         const lines = [CSV_HEAD.join(';')].concat(log.map((e) => [
-          e.date, MODE_LABEL[e.mode], e.startSoc ?? '', e.endSoc ?? '', dec(e.kwh, 2), dec(e.price, 3), dec(e.kwh * e.price, 2), e.duration ?? '', csvCell(e.note), e.id
+          e.date, MODE_LABEL[e.mode], e.startSoc ?? '', e.endSoc ?? '', dec(e.kwh, 2), dec(e.price, 3), dec(e.kwh * e.price, 2), e.duration ?? '', csvCell(e.note), e.id, Number.isFinite(e.odo) ? e.odo : ''
         ].join(';')));
         const name = 'nils-ladebuch-' + isoDate(new Date()) + '.csv';
         const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -1031,7 +1091,7 @@
           if (ids.has(id)) return;
           const optInt = (v) => (v === '' || v == null ? null : Math.round(num(v)));
           log.push({ id, date: c[0], mode: normMode(c[1]), startSoc: optInt(c[2]), endSoc: optInt(c[3]),
-            kwh: num(c[4]), price: num(c[5]), duration: optInt(c[7]), note: c[8] || '' });
+            kwh: num(c[4]), price: num(c[5]), duration: optInt(c[7]), odo: optInt(c[10]), note: c[8] || '' });
           ids.add(id); added++;
         });
         saveLog(log); renderLog();
@@ -1104,7 +1164,8 @@
             startSoc: r.startSoc === '' || r.startSoc == null ? null : Math.round(num(r.startSoc)),
             endSoc: r.endSoc === '' || r.endSoc == null ? null : Math.round(num(r.endSoc)),
             kwh: num(r.kwh), price: num(r.price),
-            duration: r.duration === '' || r.duration == null ? null : Math.round(num(r.duration)), note: r.note || ''
+            duration: r.duration === '' || r.duration == null ? null : Math.round(num(r.duration)),
+            odo: r.odo === '' || r.odo == null ? null : Math.round(num(r.odo)), note: r.note || ''
           }));
           saveLog([...byId.values()]); renderLog();
           setSyncMsg(remote.length + ' Ladung(en) aus dem Sheet übernommen.');

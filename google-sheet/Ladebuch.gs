@@ -16,7 +16,7 @@
 
 const TOKEN = 'HIER-EIGENES-PASSWORT-EINTRAGEN';
 const SHEET = 'Ladebuch';
-const HEADER = ['ID', 'Datum', 'Art', 'Start %', 'Ende %', 'kWh', '€/kWh', 'Kosten €', 'Dauer (Min)', 'Notiz'];
+const HEADER = ['ID', 'Datum', 'Art', 'Start %', 'Ende %', 'kWh', '€/kWh', 'Kosten €', 'Dauer (Min)', 'Notiz', 'km-Stand'];
 const LABEL = { HOME: 'Zuhause', WORK: 'Arbeit', DC50: 'DC 50', HPC: 'HPC', AC: 'Zuhause' };
 
 function setup() {
@@ -69,7 +69,7 @@ function doGet(e) {
     id: String(r[0]),
     date: r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1]),
     mode: String(r[2]),
-    startSoc: r[3], endSoc: r[4], kwh: r[5], price: r[6], duration: r[8], note: String(r[9] || '')
+    startSoc: r[3], endSoc: r[4], kwh: r[5], price: r[6], duration: r[8], note: String(r[9] || ''), odo: r[10]
   }));
   return json_({ ok: true, entries: entries, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl() });
 }
@@ -101,7 +101,8 @@ function addEntry_(sh, x) {
     "'" + x.id, new Date(y, m - 1, d), LABEL[x.mode] || x.mode,
     x.startSoc == null ? '' : x.startSoc, x.endSoc == null ? '' : x.endSoc,
     Number(x.kwh) || 0, Number(x.price) || 0, '=F' + r + '*G' + r,
-    x.duration == null ? '' : x.duration, x.note || ''
+    x.duration == null ? '' : x.duration, x.note || '',
+    x.odo == null ? '' : x.odo
   ]]);
 }
 
@@ -118,6 +119,7 @@ function getSheet_() {
   let sh = ss.getSheetByName(SHEET);
   if (!sh) sh = ss.insertSheet(SHEET, 0);
   if (sh.getLastRow() === 0) sh.appendRow(HEADER);
+  else if (sh.getRange(1, HEADER.length).getValue() === '') sh.getRange(1, 1, 1, HEADER.length).setValues([HEADER]); // neue Spalten nachrüsten
   return sh;
 }
 
