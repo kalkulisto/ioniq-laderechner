@@ -293,7 +293,7 @@
         <div class="lb-grid">
           <div class="lb-field"><label for="lbDate">Datum</label><input type="date" id="lbDate" required></div>
           <div class="lb-field"><label for="lbMode">Art</label>
-            <select id="lbMode"><option value="AC">AC (Wallbox/Schuko)</option><option value="DC50">DC 50 kW</option><option value="HPC">DC HPC</option></select></div>
+            <select id="lbMode"><option value="HOME">Zuhause (AC)</option><option value="WORK">Arbeit (AC)</option><option value="DC50">DC 50 kW</option><option value="HPC">DC HPC</option></select></div>
           <div class="lb-field"><label for="lbStartSoc">Start (%)</label><input type="number" id="lbStartSoc" min="0" max="100" step="1" inputmode="numeric"></div>
           <div class="lb-field"><label for="lbEndSoc">Ende (%)</label><input type="number" id="lbEndSoc" min="0" max="100" step="1" inputmode="numeric"></div>
           <div class="lb-field"><label for="lbKwh">Geladen (kWh)</label><input type="number" id="lbKwh" min="0" step="0.01" inputmode="decimal" required></div>
@@ -319,7 +319,21 @@
         <button type="button" id="lbImportBtn" class="lb-btn">CSV importieren</button>
         <input type="file" id="lbImportFile" accept=".csv,text/csv" hidden>
       </div>
-      <p class="lb-sub mt-2">Das Ladebuch liegt nur auf diesem Gerät. Exportiere ab und zu eine CSV als Backup.</p>
+      <p id="lbLocalHint" class="lb-sub mt-2">Das Ladebuch liegt nur auf diesem Gerät. Exportiere ab und zu eine CSV als Backup – oder verbinde ein Google Sheet.</p>
+
+      <details class="mt-4 bg-slate-950/50 border border-slate-800/80 rounded-2xl p-4">
+        <summary class="text-xs sm:text-sm font-semibold text-slate-300 cursor-pointer select-none">Google-Sheet-Verbindung <span id="lbSyncState" class="lb-sub"></span></summary>
+        <div class="lb-grid mt-4">
+          <div class="lb-field lb-full"><label for="lbSyncUrl">Web-App-URL (aus Apps Script)</label><input type="url" id="lbSyncUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
+          <div class="lb-field lb-full"><label for="lbSyncToken">Token (wie im Script)</label><input type="text" id="lbSyncToken" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button type="button" id="lbSyncSave" class="lb-btn primary">Speichern &amp; testen</button>
+          <button type="button" id="lbSyncPull" class="lb-btn">Aus Sheet laden</button>
+          <button type="button" id="lbSyncPush" class="lb-btn">Alle hochladen</button>
+        </div>
+        <p id="lbSyncMsg" class="lb-sub mt-2"></p>
+      </details>
     </section>
 
   </div>
@@ -782,7 +796,10 @@
 
       // ================= Ladebuch =================
       const LOG_KEY = 'ioniq_vfl_ladebuch_v1';
-      const PRICE_KEY = 'ioniq_vfl_ladebuch_prices_v1';
+      const PRICE_KEY = 'ioniq_vfl_ladebuch_prices_v2';
+      const LAST_AC_KEY = 'ioniq_vfl_ladebuch_last_ac';
+      const SYNC_KEY = 'ioniq_vfl_ladebuch_sync_v1';
+      const DEFAULT_PRICES = { HOME: 0.29, WORK: 0.00, DC50: 0.54, HPC: 0.54 };
       const $ = (id) => document.getElementById(id);
       const lb = {
         form: $('lbForm'), date: $('lbDate'), mode: $('lbMode'), startSoc: $('lbStartSoc'), endSoc: $('lbEndSoc'),
@@ -792,16 +809,23 @@
       let showAllEntries = false;
 
       function loadLog() {
-        try { const a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+        try { const a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a.map((e) => Object.assign(e, { mode: normMode(e.mode) })) : []; } catch (e) { return []; }
       }
       function saveLog(log) { try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (e) {} }
       function loadPrices() {
-        try { return Object.assign({ AC: 0.30, DC50: 0.59, HPC: 0.69 }, JSON.parse(localStorage.getItem(PRICE_KEY) || '{}')); }
-        catch (e) { return { AC: 0.30, DC50: 0.59, HPC: 0.69 }; }
+        try { return Object.assign({}, DEFAULT_PRICES, JSON.parse(localStorage.getItem(PRICE_KEY) || '{}')); }
+        catch (e) { return Object.assign({}, DEFAULT_PRICES); }
       }
       function num(v) { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; }
       function esc(t) { return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-      const MODE_LABEL = { AC: 'AC', DC50: 'DC 50', HPC: 'HPC' };
+      const MODE_LABEL = { HOME: 'Zuhause', WORK: 'Arbeit', DC50: 'DC 50', HPC: 'HPC' };
+      // Alte Einträge ("AC") und Klartext aus Sheet/CSV auf Codes abbilden
+      function normMode(v) {
+        v = String(v || '').trim();
+        if (MODE_LABEL[v]) return v;
+        const hit = Object.keys(MODE_LABEL).find((k) => MODE_LABEL[k].toLowerCase() === v.toLowerCase());
+        return hit || (/^dc/i.test(v) ? 'DC50' : 'HOME');
+      }
       const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
       function isoDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
       function fmtDateDe(iso) { const [y, m, d] = iso.split('-'); return d + '.' + m + '.' + y; }
@@ -812,7 +836,8 @@
 
       function openForm() {
         const c = lastCalc;
-        const m = mode === 'dc' ? (dcCharger === 'hpc' ? 'HPC' : 'DC50') : 'AC';
+        let lastAc = 'HOME'; try { lastAc = localStorage.getItem(LAST_AC_KEY) === 'WORK' ? 'WORK' : 'HOME'; } catch (e) {}
+        const m = mode === 'dc' ? (dcCharger === 'hpc' ? 'HPC' : 'DC50') : lastAc;
         lb.date.value = isoDate(c ? c.startDate : new Date());
         lb.mode.value = m;
         lb.startSoc.value = c ? Math.round(c.startSoc) : '';
@@ -856,7 +881,7 @@
         // Einträge
         const shown = showAllEntries ? log : log.slice(0, 10);
         lb.list.innerHTML = log.length ? '<div class="lb-h3">Ladungen</div>' + shown.map((e) => {
-          const isDc = e.mode !== 'AC';
+          const isDc = e.mode === 'DC50' || e.mode === 'HPC';
           const socPart = (e.startSoc !== '' && e.endSoc !== '' && e.startSoc != null && e.endSoc != null) ? e.startSoc + ' → ' + e.endSoc + ' %' : '';
           const durPart = e.duration ? fmtDurationHhMm(e.duration) + ' Std' : '';
           const sub = [socPart, durPart, e.note ? esc(e.note) : ''].filter(Boolean).join(' · ');
@@ -889,9 +914,13 @@
         };
         const log = loadLog(); log.push(entry); saveLog(log);
         const prices = loadPrices(); prices[entry.mode] = price;
-        try { localStorage.setItem(PRICE_KEY, JSON.stringify(prices)); } catch (e) {}
+        try {
+          localStorage.setItem(PRICE_KEY, JSON.stringify(prices));
+          if (entry.mode === 'HOME' || entry.mode === 'WORK') localStorage.setItem(LAST_AC_KEY, entry.mode);
+        } catch (e) {}
         lb.form.hidden = true;
         renderLog();
+        syncPost({ action: 'add', entry: entry });
       });
 
       // Löschen mit Bestätigung durch zweiten Tipp
@@ -903,8 +932,10 @@
           setTimeout(() => { if (btn.isConnected) { btn.classList.remove('armed'); btn.textContent = 'Löschen'; } }, 3000);
           return;
         }
-        saveLog(loadLog().filter((e) => e.id !== btn.getAttribute('data-id')));
+        const delId = btn.getAttribute('data-id');
+        saveLog(loadLog().filter((e) => e.id !== delId));
         renderLog();
+        syncPost({ action: 'delete', id: delId });
       });
 
       // CSV-Export (Semikolon, Dezimalkomma – passt für Excel DE)
@@ -915,7 +946,7 @@
       $('lbExport').addEventListener('click', async () => {
         const log = loadLog().sort((a, b) => a.date.localeCompare(b.date));
         const lines = [CSV_HEAD.join(';')].concat(log.map((e) => [
-          e.date, e.mode, e.startSoc ?? '', e.endSoc ?? '', dec(e.kwh, 2), dec(e.price, 3), dec(e.kwh * e.price, 2), e.duration ?? '', csvCell(e.note), e.id
+          e.date, MODE_LABEL[e.mode], e.startSoc ?? '', e.endSoc ?? '', dec(e.kwh, 2), dec(e.price, 3), dec(e.kwh * e.price, 2), e.duration ?? '', csvCell(e.note), e.id
         ].join(';')));
         const name = 'nils-ladebuch-' + isoDate(new Date()) + '.csv';
         const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -953,13 +984,82 @@
           const id = c[9] || ('imp' + Date.now() + idx);
           if (ids.has(id)) return;
           const optInt = (v) => (v === '' || v == null ? null : Math.round(num(v)));
-          log.push({ id, date: c[0], mode: MODE_LABEL[c[1]] ? c[1] : 'AC', startSoc: optInt(c[2]), endSoc: optInt(c[3]),
+          log.push({ id, date: c[0], mode: normMode(c[1]), startSoc: optInt(c[2]), endSoc: optInt(c[3]),
             kwh: num(c[4]), price: num(c[5]), duration: optInt(c[7]), note: c[8] || '' });
           ids.add(id); added++;
         });
         saveLog(log); renderLog();
         lb.empty.hidden = false; lb.empty.textContent = added + ' Ladung(en) importiert.';
         setTimeout(() => { lb.empty.textContent = 'Noch keine Ladungen eingetragen.'; lb.empty.hidden = loadLog().length > 0; }, 3000);
+      });
+
+      // ---------- Google-Sheet-Sync (Apps Script Web-App) ----------
+      const sync = { url: $('lbSyncUrl'), token: $('lbSyncToken'), msg: $('lbSyncMsg'), state: $('lbSyncState') };
+      function loadSync() { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; } }
+      function syncCfg() { const c = loadSync(); return c.url && c.token ? c : null; }
+      function setSyncMsg(t) { sync.msg.textContent = t; }
+      function refreshSyncState() {
+        const c = syncCfg();
+        sync.state.textContent = c ? '· verbunden' : '· nicht eingerichtet';
+        $('lbLocalHint').hidden = !!c;
+      }
+
+      // Schreiben: text/plain + no-cors, damit Apps Script ohne CORS-Preflight annimmt
+      function syncPost(payload) {
+        const c = syncCfg();
+        if (!c) return Promise.resolve(false);
+        return fetch(c.url, {
+          method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ token: c.token }, payload))
+        }).then(() => { setSyncMsg('An Google Sheet gesendet (' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ').'); return true; })
+          .catch(() => { setSyncMsg('Senden fehlgeschlagen (offline?). Später „Alle hochladen“ tippen.'); return false; });
+      }
+      async function syncGet(c) {
+        const res = await fetch(c.url + (c.url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(c.token) + '&action=list');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Token falsch');
+        return data.entries || [];
+      }
+
+      const savedSync = loadSync();
+      sync.url.value = savedSync.url || '';
+      sync.token.value = savedSync.token || '';
+      refreshSyncState();
+
+      $('lbSyncSave').addEventListener('click', async () => {
+        const c = { url: sync.url.value.trim(), token: sync.token.value.trim() };
+        if (!/^https:\/\/script\.google\.com\//.test(c.url) || !c.token) { setSyncMsg('Bitte URL (script.google.com/…/exec) und Token eintragen.'); return; }
+        try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {}
+        refreshSyncState();
+        setSyncMsg('Teste Verbindung …');
+        try { const entries = await syncGet(c); setSyncMsg('Verbindung ok – ' + entries.length + ' Ladung(en) im Sheet.'); }
+        catch (e) { setSyncMsg('Verbindung fehlgeschlagen: ' + e.message); }
+      });
+
+      $('lbSyncPull').addEventListener('click', async () => {
+        const c = syncCfg(); if (!c) { setSyncMsg('Erst URL und Token speichern.'); return; }
+        setSyncMsg('Lade aus Sheet …');
+        try {
+          const remote = await syncGet(c);
+          const byId = new Map(loadLog().map((e) => [e.id, e]));
+          remote.forEach((r) => byId.set(String(r.id), {
+            id: String(r.id), date: r.date, mode: normMode(r.mode),
+            startSoc: r.startSoc === '' || r.startSoc == null ? null : Math.round(num(r.startSoc)),
+            endSoc: r.endSoc === '' || r.endSoc == null ? null : Math.round(num(r.endSoc)),
+            kwh: num(r.kwh), price: num(r.price),
+            duration: r.duration === '' || r.duration == null ? null : Math.round(num(r.duration)), note: r.note || ''
+          }));
+          saveLog([...byId.values()]); renderLog();
+          setSyncMsg(remote.length + ' Ladung(en) aus dem Sheet übernommen.');
+        } catch (e) { setSyncMsg('Laden fehlgeschlagen: ' + e.message); }
+      });
+
+      $('lbSyncPush').addEventListener('click', async () => {
+        const c = syncCfg(); if (!c) { setSyncMsg('Erst URL und Token speichern.'); return; }
+        const log = loadLog();
+        setSyncMsg('Lade ' + log.length + ' Ladung(en) hoch …');
+        await syncPost({ action: 'bulk', entries: log });
+        setSyncMsg(log.length + ' Ladung(en) gesendet – doppelte überspringt das Sheet.');
       });
 
       renderLog();
