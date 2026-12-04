@@ -326,8 +326,16 @@
       </div>
       <p id="lbLocalHint" class="lb-sub mt-2">Das Ladebuch liegt nur auf diesem Gerät. Exportiere ab und zu eine CSV als Backup – oder verbinde ein Google Sheet.</p>
 
-      <details class="mt-4 bg-slate-950/50 border border-slate-800/80 rounded-2xl p-4">
+      <details id="lbSyncDetails" class="mt-4 bg-slate-950/50 border border-slate-800/80 rounded-2xl p-4">
         <summary class="text-xs sm:text-sm font-semibold text-slate-300 cursor-pointer select-none">Google-Sheet-Verbindung <span id="lbSyncState" class="lb-sub"></span></summary>
+        <div id="lbImportBanner" class="lb-form mt-4" style="border-color:#2563eb" hidden>
+          <div class="text-sm font-semibold text-white">Verbindung aus Einrichtungslink übernehmen?</div>
+          <div id="lbImportInfo" class="lb-sub mt-1" style="word-break:break-all"></div>
+          <div class="flex gap-2 mt-3">
+            <button type="button" id="lbImportAccept" class="lb-btn primary">Übernehmen</button>
+            <button type="button" id="lbImportReject" class="lb-btn">Verwerfen</button>
+          </div>
+        </div>
         <div class="lb-grid mt-4">
           <div class="lb-field lb-full"><label for="lbSyncUrl">Web-App-URL (aus Apps Script)</label><input type="url" id="lbSyncUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
           <div class="lb-field lb-full"><label for="lbSyncToken">Token (wie im Script)</label><input type="text" id="lbSyncToken" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -336,6 +344,15 @@
           <button type="button" id="lbSyncSave" class="lb-btn primary">Speichern &amp; testen</button>
           <button type="button" id="lbSyncPull" class="lb-btn">Aus Sheet laden</button>
           <button type="button" id="lbSyncPush" class="lb-btn">Alle hochladen</button>
+          <button type="button" id="lbQrBtn" class="lb-btn">QR-Code fürs Handy</button>
+        </div>
+        <div id="lbQrBox" class="mt-4" hidden>
+          <div id="lbQr" style="background:#fff;border-radius:1rem;padding:12px;width:fit-content;max-width:100%"></div>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button type="button" id="lbQrCopy" class="lb-btn">Link kopieren</button>
+            <button type="button" id="lbQrHide" class="lb-btn">Ausblenden</button>
+          </div>
+          <p class="lb-sub mt-2">Mit der Handy-Kamera scannen und den Link öffnen – dann „Übernehmen“ tippen. Der Code enthält dein Token, also nicht weitergeben.</p>
         </div>
         <p id="lbSyncMsg" class="lb-sub mt-2"></p>
       </details>
@@ -1086,6 +1103,53 @@
         setSyncMsg('Lade ' + log.length + ' Ladung(en) hoch …');
         await syncPost({ action: 'bulk', entries: log });
         setSyncMsg(log.length + ' Ladung(en) gesendet – doppelte überspringt das Sheet.');
+      });
+
+      // ---------- Einrichtungslink / QR-Code ----------
+      const b64e = (t) => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const b64d = (t) => decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))));
+      function setupLink(c) { return location.origin + location.pathname + '#sync=' + b64e(JSON.stringify({ u: c.url, t: c.token })); }
+      function loadQrLib() {
+        return window.qrcode ? Promise.resolve() : new Promise((res, rej) => {
+          const sc = document.createElement('script'); sc.src = 'qrcode.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
+        });
+      }
+      $('lbQrBtn').addEventListener('click', async () => {
+        const c = syncCfg(); if (!c) { setSyncMsg('Erst URL und Token speichern.'); return; }
+        try { await loadQrLib(); } catch (e) { setSyncMsg('QR-Code konnte nicht geladen werden (offline?).'); return; }
+        const qr = qrcode(0, 'M'); qr.addData(setupLink(c)); qr.make();
+        $('lbQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        const svg = $('lbQr').querySelector('svg'); svg.style.width = '220px'; svg.style.maxWidth = '100%'; svg.style.height = 'auto'; svg.style.display = 'block';
+        $('lbQrBox').hidden = false;
+      });
+      $('lbQrHide').addEventListener('click', () => { $('lbQrBox').hidden = true; $('lbQr').innerHTML = ''; });
+      $('lbQrCopy').addEventListener('click', async () => {
+        const c = syncCfg(); if (!c) return;
+        try { await navigator.clipboard.writeText(setupLink(c)); setSyncMsg('Link kopiert.'); }
+        catch (e) { setSyncMsg('Kopieren nicht möglich.'); }
+      });
+
+      // Link mit #sync=… geöffnet → zur Bestätigung anbieten
+      let pendingSync = null;
+      if (location.hash.startsWith('#sync=')) {
+        try {
+          const d = JSON.parse(b64d(location.hash.slice(6)));
+          if (/^https:\/\/script\.google\.com\//.test(d.u) && d.t) pendingSync = { url: d.u, token: d.t };
+        } catch (e) {}
+        history.replaceState(null, '', location.pathname + location.search);
+        if (pendingSync) {
+          $('lbImportInfo').textContent = pendingSync.url;
+          $('lbImportBanner').hidden = false;
+          $('lbSyncDetails').open = true;
+          setTimeout(() => $('lbSyncDetails').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+        }
+      }
+      $('lbImportReject').addEventListener('click', () => { pendingSync = null; $('lbImportBanner').hidden = true; });
+      $('lbImportAccept').addEventListener('click', () => {
+        if (!pendingSync) return;
+        sync.url.value = pendingSync.url; sync.token.value = pendingSync.token;
+        pendingSync = null; $('lbImportBanner').hidden = true;
+        $('lbSyncSave').click(); // speichern & testen
       });
 
       renderLog();
