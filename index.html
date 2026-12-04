@@ -41,6 +41,9 @@
 .lb-del{background:none;border:1px solid #334155;color:#94a3b8;border-radius:.5rem;padding:.25rem .5rem;font-size:11px;cursor:pointer;white-space:nowrap}
 .lb-del.armed{border-color:#b91c1c;color:#fca5a5}
 .lb-h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;font-weight:500;margin:1rem 0 .25rem}
+.stop-btn{width:100%;margin-top:1rem;padding:.75rem;border-radius:1rem;font-size:.875rem;font-weight:700;border:1px solid #7f1d1d;background:#450a0a99;color:#fecaca;cursor:pointer}
+.stop-btn:hover{background:#7f1d1d}
+.stop-btn.resume{border-color:#334155;background:#1e293b;color:#e2e8f0}
 </style></head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-blue-500 selection:text-white">
 
@@ -155,6 +158,8 @@
           <div id="powerNoteDisplay" class="text-xs text-slate-400 tabular-nums">~12,5 % / Std</div>
         </div>
       </div>
+
+      <button type="button" id="btnStop" class="stop-btn">■ Ladevorgang stoppen</button>
     </section>
 
     <!-- Eingabebereich -->
@@ -381,6 +386,7 @@
         btnSetNow: document.getElementById('btnSetNow'),
         btnNewSession: document.getElementById('btnNewSession'),
         btnResetCapacity: document.getElementById('btnResetCapacity'),
+        btnStop: document.getElementById('btnStop'),
         modeAc: document.getElementById('modeAc'),
         modeDc: document.getElementById('modeDc'),
         acPowerBox: document.getElementById('acPowerBox'),
@@ -401,7 +407,8 @@
         capacity: 28.0,
         efficiency: 100,
         mode: 'ac',
-        dcCharger: 'dc50'
+        dcCharger: 'dc50',
+        stopTime: null
       };
 
       // DC-Ladekurven Ioniq Elektro vFL (Fastned-Messung, [SoC %, kW])
@@ -491,6 +498,7 @@
 
       let saveToastTimeout = null;
       let lastCalc = null;
+      let stopTime = null; // ms, wenn Ladevorgang gestoppt
 
       // Zahlen im deutschen Format (Komma statt Punkt) formatieren
       function fmtNum(val, decimals = 2) {
@@ -536,7 +544,8 @@
             capacity: parseFloat(els.capacityInput.value) || defaults.capacity,
             efficiency: parseFloat(els.efficiencyInput.value) || defaults.efficiency,
             mode: mode,
-            dcCharger: dcCharger
+            dcCharger: dcCharger,
+            stopTime: stopTime
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 
@@ -564,6 +573,7 @@
         els.efficiencyInput.value = state.efficiency;
         mode = state.mode === 'dc' ? 'dc' : 'ac';
         dcCharger = DC_CURVES[state.dcCharger] ? state.dcCharger : 'dc50';
+        stopTime = Number.isFinite(state.stopTime) ? state.stopTime : null;
         applyMode();
       }
 
@@ -592,9 +602,11 @@
         const startMin = parseInt(timeParts[1], 10) || 0;
 
         // Start-Date-Objekt bestimmen (Tageswechsel über Mitternacht berücksichtigen)
-        const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), startHour, startMin, 0);
+        // Bezugszeit: jetzt – oder eingefroren beim Stopp
+        const ref = stopTime ? new Date(stopTime) : now;
+        const startDate = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), startHour, startMin, 0);
         let isOvernight = false;
-        if (startDate.getTime() > now.getTime()) {
+        if (startDate.getTime() > ref.getTime()) {
           startDate.setDate(startDate.getDate() - 1);
           isOvernight = true;
         }
@@ -604,7 +616,7 @@
           : 'Ladevorgang läuft seit heute ' + String(startHour).padStart(2, '0') + ':' + String(startMin).padStart(2, '0') + ' Uhr.';
 
         // Verstrichene Zeit in Stunden (dezimal) & Minuten
-        const elapsedMs = Math.max(0, now.getTime() - startDate.getTime());
+        const elapsedMs = Math.max(0, ref.getTime() - startDate.getTime());
         const elapsedHours = elapsedMs / (1000 * 60 * 60);
         const elapsedMinutes = elapsedMs / (1000 * 60);
 
@@ -656,11 +668,19 @@
         els.targetSocSummary.textContent = Math.round(targetSoc);
         els.startKwhHint.textContent = fmtNum(startKwh, 2) + ' kWh';
 
-        if (isTargetReached) {
+        const stopStr = stopTime ? String(ref.getHours()).padStart(2, '0') + ':' + String(ref.getMinutes()).padStart(2, '0') : '';
+        if (stopTime && !isTargetReached) {
+          els.statusBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1.5';
+          els.statusDot.className = 'w-2 h-2 rounded-full bg-slate-600';
+          els.statusText.textContent = 'Gestoppt';
+          els.etaTimeDisplay.textContent = 'Gestoppt ' + stopStr + ' Uhr';
+          els.etaTimeDisplay.className = 'text-xl sm:text-2xl font-bold text-slate-300 tabular-nums mt-0.5';
+          els.remainingTimeDisplay.textContent = 'Bis Ziel hätten noch ' + fmtDurationHhMm(remainingMinutesToTarget) + ' Std gefehlt';
+        } else if (isTargetReached) {
           els.statusBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5';
           els.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
           els.statusText.textContent = currentSoc >= 99.9 ? 'Voll (100 %)' : (mode === 'dc' && effTarget < targetSoc ? 'DC-Limit erreicht' : 'Ziel erreicht');
-          els.etaTimeDisplay.textContent = 'Fertig';
+          els.etaTimeDisplay.textContent = stopTime ? 'Fertig (gestoppt ' + stopStr + ')' : 'Fertig';
           els.etaTimeDisplay.className = 'text-xl sm:text-2xl font-bold text-emerald-400 tabular-nums mt-0.5';
           els.remainingTimeDisplay.textContent = 'Restdauer: 00:00 Std';
         } else {
@@ -702,6 +722,11 @@
           els.neededKwhDisplay.textContent += ' (DC max. ' + DC_MAX_SOC + ' %)';
         }
         lastCalc = { startDate, startSoc, currentSoc, addedKwh, elapsedMinutes };
+        const stopLabel = stopTime ? '▶ Stopp aufheben' : '■ Ladevorgang stoppen';
+        if (els.btnStop.textContent !== stopLabel) {
+          els.btnStop.textContent = stopLabel;
+          els.btnStop.classList.toggle('resume', !!stopTime);
+        }
       }
 
       // Event-Listener für Slider & Zahleneingaben synchronisieren
@@ -761,6 +786,7 @@
 
       // "Jetzt setzen"-Buttons
       function setStartToNow() {
+        stopTime = null;
         els.startTimeInput.value = getCurrentTimeStr();
         saveState();
         updateCalculation();
@@ -1063,6 +1089,20 @@
       });
 
       renderLog();
+
+      // Ladevorgang stoppen / Stopp aufheben
+      els.btnStop.addEventListener('click', () => {
+        if (stopTime) {
+          stopTime = null;
+          saveState();
+          updateCalculation();
+        } else {
+          stopTime = Date.now();
+          saveState();
+          updateCalculation();
+          openForm(); // direkt ins Ladebuch eintragen
+        }
+      });
 
       // Initialisierung beim Laden
       const initialState = loadState();
