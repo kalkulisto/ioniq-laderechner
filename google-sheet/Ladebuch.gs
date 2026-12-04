@@ -33,17 +33,28 @@ function setup() {
   let mon = ss.getSheetByName('Monate');
   if (!mon) mon = ss.insertSheet('Monate');
   mon.clear();
-  mon.getRange('A1').setFormula(
-    '=QUERY(Ladebuch!A2:J,' +
-    '"select year(B), month(B)+1, count(A), sum(F), sum(H) where B is not null ' +
-    'group by year(B), month(B)+1 order by year(B) desc, month(B)+1 desc ' +
-    "label year(B) 'Jahr', month(B)+1 'Monat', count(A) 'Ladungen', sum(F) 'kWh', sum(H) 'Kosten €'\",0)"
-  );
-  mon.getRange('D:D').setNumberFormat('0.0');
-  mon.getRange('E:E').setNumberFormat('0.00 €');
-  mon.getRange('G1').setValue('Ø ct/kWh gesamt');
-  mon.getRange('G2').setFormula('=IFERROR(SUM(Ladebuch!H2:H)/SUM(Ladebuch!F2:F)*100,0)');
-  mon.getRange('G2').setNumberFormat('0.0');
+  // Monatsübersicht ohne QUERY (robust bei deutscher Gebietsschema-Einstellung)
+  const RNG = 'Ladebuch!B2:B';
+  const inMonth = RNG + ',">="&A2:A,' + RNG + ',"<="&EOMONTH(A2:A,0)';
+  mon.getRange('A1:E1').setValues([['Monat', 'Ladungen', 'kWh', 'Kosten €', 'ct/kWh']]).setFontWeight('bold');
+  mon.getRange('A2').setFormula('=IFERROR(SORT(UNIQUE(FILTER(DATE(YEAR(' + RNG + '),MONTH(' + RNG + '),1),' + RNG + '<>"")),1,FALSE),"")');
+  mon.getRange('B2').setFormula('=ARRAYFORMULA(IF(A2:A="",,COUNTIFS(' + inMonth + ')))');
+  mon.getRange('C2').setFormula('=ARRAYFORMULA(IF(A2:A="",,SUMIFS(Ladebuch!F2:F,' + inMonth + ')))');
+  mon.getRange('D2').setFormula('=ARRAYFORMULA(IF(A2:A="",,SUMIFS(Ladebuch!H2:H,' + inMonth + ')))');
+  mon.getRange('E2').setFormula('=ARRAYFORMULA(IF(A2:A="",,IFERROR(D2:D/C2:C*100,0)))');
+  mon.getRange('A:A').setNumberFormat('mmmm yyyy');
+  mon.getRange('C:C').setNumberFormat('0.0');
+  mon.getRange('D:D').setNumberFormat('0.00 €');
+  mon.getRange('E:E').setNumberFormat('0.0');
+  mon.getRange('G1').setValue('Gesamt').setFontWeight('bold');
+  mon.getRange('G2:H5').setValues([['Ladungen', ''], ['kWh', ''], ['Kosten €', ''], ['Ø ct/kWh', '']]);
+  mon.getRange('H2').setFormula('=COUNTA(Ladebuch!A2:A)');
+  mon.getRange('H3').setFormula('=SUM(Ladebuch!F2:F)');
+  mon.getRange('H4').setFormula('=SUM(Ladebuch!H2:H)');
+  mon.getRange('H5').setFormula('=IFERROR(H4/H3*100,0)');
+  mon.getRange('H3').setNumberFormat('0.0');
+  mon.getRange('H4').setNumberFormat('0.00 €');
+  mon.getRange('H5').setNumberFormat('0.0');
   mon.setFrozenRows(1);
 }
 
