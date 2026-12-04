@@ -291,7 +291,10 @@
     <section aria-label="Ladebuch" class="lb-card">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 class="text-base sm:text-lg font-bold text-white">Ladebuch</h2>
-        <button type="button" id="lbNewBtn" class="lb-btn primary">＋ Ladung eintragen</button>
+        <div class="flex gap-2">
+          <a id="lbSheetLink" class="lb-btn" href="#" target="_blank" rel="noopener" hidden>Tabelle öffnen ↗</a>
+          <button type="button" id="lbNewBtn" class="lb-btn primary">＋ Ladung eintragen</button>
+        </div>
       </div>
 
       <form id="lbForm" class="lb-form" hidden>
@@ -1044,6 +1047,8 @@
       function refreshSyncState() {
         const c = syncCfg();
         sync.state.textContent = c ? '· verbunden' : '· nicht eingerichtet';
+        const link = $('lbSheetLink');
+        if (c && c.sheetUrl) { link.href = c.sheetUrl; link.hidden = false; } else { link.hidden = true; }
         $('lbLocalHint').hidden = !!c;
       }
 
@@ -1061,6 +1066,11 @@
         const res = await fetch(c.url + (c.url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(c.token) + '&action=list');
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Token falsch');
+        if (data.sheetUrl && /^https:\/\/docs\.google\.com\//.test(data.sheetUrl) && data.sheetUrl !== c.sheetUrl) {
+          c.sheetUrl = data.sheetUrl;
+          try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {}
+          refreshSyncState();
+        }
         return data.entries || [];
       }
 
@@ -1068,9 +1078,13 @@
       sync.url.value = savedSync.url || '';
       sync.token.value = savedSync.token || '';
       refreshSyncState();
+      // Tabellen-Link einmal still nachladen, falls noch unbekannt
+      if (syncCfg() && !syncCfg().sheetUrl && navigator.onLine) syncGet(syncCfg()).catch(() => {});
 
       $('lbSyncSave').addEventListener('click', async () => {
+        const prev = loadSync();
         const c = { url: sync.url.value.trim(), token: sync.token.value.trim() };
+        if (prev.url === c.url && prev.sheetUrl) c.sheetUrl = prev.sheetUrl;
         if (!/^https:\/\/script\.google\.com\//.test(c.url) || !c.token) { setSyncMsg('Bitte URL (script.google.com/…/exec) und Token eintragen.'); return; }
         try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {}
         refreshSyncState();

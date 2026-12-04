@@ -71,7 +71,7 @@ function doGet(e) {
     mode: String(r[2]),
     startSoc: r[3], endSoc: r[4], kwh: r[5], price: r[6], duration: r[8], note: String(r[9] || '')
   }));
-  return json_({ ok: true, entries: entries });
+  return json_({ ok: true, entries: entries, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl() });
 }
 
 function doPost(e) {
