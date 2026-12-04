@@ -16,6 +16,31 @@
 .seg button.on{background:#2563eb;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.25)}
 .chip-on{background:#1e40af!important;color:#fff!important;border-color:#3b82f6!important}
 #dcChart text{font-family:Inter,system-ui,sans-serif}
+.lb-card{background:#0f172a;border:1px solid #1e293b;border-radius:1.5rem;padding:1.25rem;box-shadow:0 20px 25px -5px rgb(0 0 0/.1);margin-top:1.5rem}
+.lb-btn{padding:.5rem .875rem;border-radius:.75rem;font-size:.8125rem;font-weight:600;border:1px solid #334155;background:#1e293b;color:#e2e8f0;cursor:pointer}
+.lb-btn:hover{background:#334155}
+.lb-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+.lb-btn.danger{background:#7f1d1d;border-color:#b91c1c;color:#fecaca}
+.lb-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.lb-field label{display:block;font-size:11px;color:#94a3b8;font-weight:500;margin-bottom:.25rem}
+.lb-field input,.lb-field select{width:100%;background:#020617;border:1px solid #334155;border-radius:.75rem;padding:.5rem .625rem;color:#fff;font-weight:600;font-size:.9375rem;outline:none}
+.lb-field input:focus,.lb-field select:focus{border-color:#3b82f6}
+.lb-full{grid-column:1/-1}
+.lb-form{background:#020617b3;border:1px solid #1e293b;border-radius:1rem;padding:1rem;margin-bottom:1rem}
+.lb-table{width:100%;font-size:.8125rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.lb-table th{color:#64748b;font-weight:500;font-size:11px;text-align:right;padding:.375rem .25rem;border-bottom:1px solid #1e293b}
+.lb-table th:first-child,.lb-table td:first-child{text-align:left}
+.lb-table td{padding:.5rem .25rem;text-align:right;border-bottom:1px solid #1e293b80;color:#e2e8f0}
+.lb-table tr.total td{color:#fff;font-weight:700;border-bottom:none}
+.lb-entry{display:flex;justify-content:space-between;gap:.75rem;align-items:center;padding:.75rem 0;border-bottom:1px solid #1e293b80}
+.lb-entry:last-child{border-bottom:none}
+.lb-tag{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;margin-right:6px;vertical-align:1px}
+.lb-tag.ac{background:#0e749033;color:#67e8f9}.lb-tag.dc{background:#1d4ed833;color:#93c5fd}
+.lb-sub{font-size:11px;color:#94a3b8}
+#lbEmpty{margin-bottom:.5rem}.lb-entry .text-right{white-space:nowrap}
+.lb-del{background:none;border:1px solid #334155;color:#94a3b8;border-radius:.5rem;padding:.25rem .5rem;font-size:11px;cursor:pointer;white-space:nowrap}
+.lb-del.armed{border-color:#b91c1c;color:#fca5a5}
+.lb-h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;font-weight:500;margin:1rem 0 .25rem}
 </style></head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-blue-500 selection:text-white">
 
@@ -257,6 +282,46 @@
       </div>
     </section>
 
+    <!-- Ladebuch -->
+    <section aria-label="Ladebuch" class="lb-card">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-base sm:text-lg font-bold text-white">Ladebuch</h2>
+        <button type="button" id="lbNewBtn" class="lb-btn primary">＋ Ladung eintragen</button>
+      </div>
+
+      <form id="lbForm" class="lb-form" hidden>
+        <div class="lb-grid">
+          <div class="lb-field"><label for="lbDate">Datum</label><input type="date" id="lbDate" required></div>
+          <div class="lb-field"><label for="lbMode">Art</label>
+            <select id="lbMode"><option value="AC">AC (Wallbox/Schuko)</option><option value="DC50">DC 50 kW</option><option value="HPC">DC HPC</option></select></div>
+          <div class="lb-field"><label for="lbStartSoc">Start (%)</label><input type="number" id="lbStartSoc" min="0" max="100" step="1" inputmode="numeric"></div>
+          <div class="lb-field"><label for="lbEndSoc">Ende (%)</label><input type="number" id="lbEndSoc" min="0" max="100" step="1" inputmode="numeric"></div>
+          <div class="lb-field"><label for="lbKwh">Geladen (kWh)</label><input type="number" id="lbKwh" min="0" step="0.01" inputmode="decimal" required></div>
+          <div class="lb-field"><label for="lbPrice">Preis (€/kWh)</label><input type="number" id="lbPrice" min="0" step="0.01" inputmode="decimal"></div>
+          <div class="lb-field"><label for="lbDuration">Dauer (Min)</label><input type="number" id="lbDuration" min="0" step="1" inputmode="numeric"></div>
+          <div class="lb-field"><label>Kosten</label><div id="lbCostPreview" class="text-lg font-bold text-cyan-400 tabular-nums" style="padding:.375rem 0">0,00 €</div></div>
+          <div class="lb-field lb-full"><label for="lbNote">Notiz (optional)</label><input type="text" id="lbNote" maxlength="80" placeholder="z. B. Ionity Frechen, PV-Überschuss …"></div>
+        </div>
+        <p class="lb-sub" style="margin-top:.75rem">Vorausgefüllt mit der aktuellen Berechnung. Wenn die Wallbox oder Säule andere kWh anzeigt, trag am besten die ein.</p>
+        <div class="flex gap-2 mt-4">
+          <button type="submit" class="lb-btn primary">Speichern</button>
+          <button type="button" id="lbCancel" class="lb-btn">Abbrechen</button>
+        </div>
+      </form>
+
+      <div id="lbEmpty" class="lb-sub">Noch keine Ladungen eingetragen.</div>
+      <div id="lbSummary"></div>
+      <div id="lbList"></div>
+      <button type="button" id="lbShowAll" class="lb-btn mt-2" hidden>Alle anzeigen</button>
+
+      <div class="flex flex-wrap gap-2 mt-5 pt-4 border-t border-slate-800/80">
+        <button type="button" id="lbExport" class="lb-btn">CSV exportieren</button>
+        <button type="button" id="lbImportBtn" class="lb-btn">CSV importieren</button>
+        <input type="file" id="lbImportFile" accept=".csv,text/csv" hidden>
+      </div>
+      <p class="lb-sub mt-2">Das Ladebuch liegt nur auf diesem Gerät. Exportiere ab und zu eine CSV als Backup.</p>
+    </section>
+
   </div>
 
   <script>
@@ -411,6 +476,7 @@
       }
 
       let saveToastTimeout = null;
+      let lastCalc = null;
 
       // Zahlen im deutschen Format (Komma statt Punkt) formatieren
       function fmtNum(val, decimals = 2) {
@@ -621,6 +687,7 @@
         if (mode === 'dc' && targetSoc > DC_MAX_SOC && startSoc < DC_MAX_SOC) {
           els.neededKwhDisplay.textContent += ' (DC max. ' + DC_MAX_SOC + ' %)';
         }
+        lastCalc = { startDate, startSoc, currentSoc, addedKwh, elapsedMinutes };
       }
 
       // Event-Listener für Slider & Zahleneingaben synchronisieren
@@ -712,6 +779,190 @@
         saveState();
         updateCalculation();
       });
+
+      // ================= Ladebuch =================
+      const LOG_KEY = 'ioniq_vfl_ladebuch_v1';
+      const PRICE_KEY = 'ioniq_vfl_ladebuch_prices_v1';
+      const $ = (id) => document.getElementById(id);
+      const lb = {
+        form: $('lbForm'), date: $('lbDate'), mode: $('lbMode'), startSoc: $('lbStartSoc'), endSoc: $('lbEndSoc'),
+        kwh: $('lbKwh'), price: $('lbPrice'), duration: $('lbDuration'), note: $('lbNote'), costPreview: $('lbCostPreview'),
+        summary: $('lbSummary'), list: $('lbList'), empty: $('lbEmpty'), showAll: $('lbShowAll')
+      };
+      let showAllEntries = false;
+
+      function loadLog() {
+        try { const a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+      }
+      function saveLog(log) { try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (e) {} }
+      function loadPrices() {
+        try { return Object.assign({ AC: 0.30, DC50: 0.59, HPC: 0.69 }, JSON.parse(localStorage.getItem(PRICE_KEY) || '{}')); }
+        catch (e) { return { AC: 0.30, DC50: 0.59, HPC: 0.69 }; }
+      }
+      function num(v) { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; }
+      function esc(t) { return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+      const MODE_LABEL = { AC: 'AC', DC50: 'DC 50', HPC: 'HPC' };
+      const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+      function isoDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+      function fmtDateDe(iso) { const [y, m, d] = iso.split('-'); return d + '.' + m + '.' + y; }
+
+      function updateCostPreview() {
+        lb.costPreview.textContent = fmtNum(num(lb.kwh.value) * num(lb.price.value), 2) + ' €';
+      }
+
+      function openForm() {
+        const c = lastCalc;
+        const m = mode === 'dc' ? (dcCharger === 'hpc' ? 'HPC' : 'DC50') : 'AC';
+        lb.date.value = isoDate(c ? c.startDate : new Date());
+        lb.mode.value = m;
+        lb.startSoc.value = c ? Math.round(c.startSoc) : '';
+        lb.endSoc.value = c ? Math.round(c.currentSoc) : '';
+        lb.kwh.value = c ? c.addedKwh.toFixed(2) : '';
+        lb.duration.value = c ? Math.round(c.elapsedMinutes) : '';
+        lb.price.value = loadPrices()[m];
+        lb.note.value = '';
+        updateCostPreview();
+        lb.form.hidden = false;
+        lb.form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function renderLog() {
+        const log = loadLog().sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+        lb.empty.hidden = log.length > 0;
+
+        // Monatsübersicht
+        if (log.length) {
+          const months = {};
+          let tKwh = 0, tCost = 0;
+          log.forEach((e) => {
+            const k = e.date.slice(0, 7);
+            months[k] = months[k] || { n: 0, kwh: 0, cost: 0 };
+            months[k].n++; months[k].kwh += e.kwh; months[k].cost += e.kwh * e.price;
+            tKwh += e.kwh; tCost += e.kwh * e.price;
+          });
+          const keys = Object.keys(months).sort().reverse().slice(0, 12);
+          let rows = keys.map((k) => {
+            const m = months[k], [y, mo] = k.split('-');
+            return '<tr><td>' + MONTHS[+mo - 1] + ' ' + y + '</td><td>' + m.n + '</td><td>' + fmtNum(m.kwh, 1) + '</td><td>' + fmtNum(m.cost, 2) + ' €</td><td>' +
+              (m.kwh > 0 ? fmtNum(m.cost / m.kwh * 100, 1) : '–') + '</td></tr>';
+          }).join('');
+          rows += '<tr class="total"><td>Gesamt</td><td>' + log.length + '</td><td>' + fmtNum(tKwh, 1) + '</td><td>' + fmtNum(tCost, 2) + ' €</td><td>' +
+            (tKwh > 0 ? fmtNum(tCost / tKwh * 100, 1) : '–') + '</td></tr>';
+          lb.summary.innerHTML = '<div class="lb-h3" style="margin-top:0">Monatsübersicht</div><table class="lb-table"><thead><tr><th>Monat</th><th>Ladungen</th><th>kWh</th><th>Kosten</th><th>ct/kWh</th></tr></thead><tbody>' + rows + '</tbody></table>';
+        } else {
+          lb.summary.innerHTML = '';
+        }
+
+        // Einträge
+        const shown = showAllEntries ? log : log.slice(0, 10);
+        lb.list.innerHTML = log.length ? '<div class="lb-h3">Ladungen</div>' + shown.map((e) => {
+          const isDc = e.mode !== 'AC';
+          const socPart = (e.startSoc !== '' && e.endSoc !== '' && e.startSoc != null && e.endSoc != null) ? e.startSoc + ' → ' + e.endSoc + ' %' : '';
+          const durPart = e.duration ? fmtDurationHhMm(e.duration) + ' Std' : '';
+          const sub = [socPart, durPart, e.note ? esc(e.note) : ''].filter(Boolean).join(' · ');
+          return '<div class="lb-entry"><div><div class="text-sm font-semibold text-white"><span class="lb-tag ' + (isDc ? 'dc' : 'ac') + '">' + MODE_LABEL[e.mode] + '</span>' +
+            fmtDateDe(e.date) + '</div>' + (sub ? '<div class="lb-sub mt-0.5">' + sub + '</div>' : '') + '</div>' +
+            '<div class="flex items-center gap-3"><div class="text-right"><div class="text-sm font-bold text-white tabular-nums">' + fmtNum(e.kwh, 2) + ' kWh</div>' +
+            '<div class="lb-sub tabular-nums">' + fmtNum(e.kwh * e.price, 2) + ' €</div></div>' +
+            '<button type="button" class="lb-del" data-id="' + esc(e.id) + '">Löschen</button></div></div>';
+        }).join('') : '';
+        lb.showAll.hidden = log.length <= 10;
+        lb.showAll.textContent = showAllEntries ? 'Weniger anzeigen' : 'Alle ' + log.length + ' anzeigen';
+      }
+
+      $('lbNewBtn').addEventListener('click', openForm);
+      $('lbCancel').addEventListener('click', () => { lb.form.hidden = true; });
+      [lb.kwh, lb.price].forEach((i) => i.addEventListener('input', updateCostPreview));
+      lb.mode.addEventListener('change', () => { lb.price.value = loadPrices()[lb.mode.value]; updateCostPreview(); });
+      lb.showAll.addEventListener('click', () => { showAllEntries = !showAllEntries; renderLog(); });
+
+      lb.form.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const kwh = num(lb.kwh.value);
+        if (!(kwh > 0) || !lb.date.value) { lb.kwh.focus(); return; }
+        const price = num(lb.price.value);
+        const optInt = (v) => (String(v).trim() === '' ? null : Math.round(num(v)));
+        const entry = {
+          id: String(Date.now()), date: lb.date.value, mode: lb.mode.value,
+          startSoc: optInt(lb.startSoc.value), endSoc: optInt(lb.endSoc.value),
+          kwh: kwh, price: price, duration: optInt(lb.duration.value), note: lb.note.value.trim()
+        };
+        const log = loadLog(); log.push(entry); saveLog(log);
+        const prices = loadPrices(); prices[entry.mode] = price;
+        try { localStorage.setItem(PRICE_KEY, JSON.stringify(prices)); } catch (e) {}
+        lb.form.hidden = true;
+        renderLog();
+      });
+
+      // Löschen mit Bestätigung durch zweiten Tipp
+      lb.list.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('.lb-del');
+        if (!btn) return;
+        if (!btn.classList.contains('armed')) {
+          btn.classList.add('armed'); btn.textContent = 'Sicher?';
+          setTimeout(() => { if (btn.isConnected) { btn.classList.remove('armed'); btn.textContent = 'Löschen'; } }, 3000);
+          return;
+        }
+        saveLog(loadLog().filter((e) => e.id !== btn.getAttribute('data-id')));
+        renderLog();
+      });
+
+      // CSV-Export (Semikolon, Dezimalkomma – passt für Excel DE)
+      const CSV_HEAD = ['Datum', 'Art', 'Start_%', 'Ende_%', 'kWh', 'Preis_EUR_kWh', 'Kosten_EUR', 'Dauer_min', 'Notiz', 'ID'];
+      const dec = (n, d) => (n == null ? '' : Number(n).toFixed(d).replace('.', ','));
+      const csvCell = (t) => { t = String(t ?? ''); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+
+      $('lbExport').addEventListener('click', async () => {
+        const log = loadLog().sort((a, b) => a.date.localeCompare(b.date));
+        const lines = [CSV_HEAD.join(';')].concat(log.map((e) => [
+          e.date, e.mode, e.startSoc ?? '', e.endSoc ?? '', dec(e.kwh, 2), dec(e.price, 3), dec(e.kwh * e.price, 2), e.duration ?? '', csvCell(e.note), e.id
+        ].join(';')));
+        const name = 'nils-ladebuch-' + isoDate(new Date()) + '.csv';
+        const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        try {
+          const file = new File([blob], name, { type: 'text/csv' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Nils Ladebuch' }); return; }
+        } catch (e) { if (e && e.name === 'AbortError') return; }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      });
+
+      // CSV-Import (eigenes Exportformat), Duplikate per ID übersprungen
+      function parseCsvLine(line) {
+        const out = []; let cur = '', q = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+          else if (ch === '"') q = true; else if (ch === ';') { out.push(cur); cur = ''; } else cur += ch;
+        }
+        out.push(cur); return out;
+      }
+      $('lbImportBtn').addEventListener('click', () => $('lbImportFile').click());
+      $('lbImportFile').addEventListener('change', async (ev) => {
+        const f = ev.target.files[0]; ev.target.value = '';
+        if (!f) return;
+        const text = (await f.text()).replace(/^\ufeff/, '');
+        const lines = text.split(/\r?\n/).filter((l) => l.trim());
+        if (!lines.length || !lines[0].startsWith('Datum;Art')) { lb.empty.hidden = false; lb.empty.textContent = 'Import fehlgeschlagen: unbekanntes CSV-Format.'; return; }
+        const log = loadLog(); const ids = new Set(log.map((e) => e.id)); let added = 0;
+        lines.slice(1).forEach((l, idx) => {
+          const c = parseCsvLine(l);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(c[0])) return;
+          const id = c[9] || ('imp' + Date.now() + idx);
+          if (ids.has(id)) return;
+          const optInt = (v) => (v === '' || v == null ? null : Math.round(num(v)));
+          log.push({ id, date: c[0], mode: MODE_LABEL[c[1]] ? c[1] : 'AC', startSoc: optInt(c[2]), endSoc: optInt(c[3]),
+            kwh: num(c[4]), price: num(c[5]), duration: optInt(c[7]), note: c[8] || '' });
+          ids.add(id); added++;
+        });
+        saveLog(log); renderLog();
+        lb.empty.hidden = false; lb.empty.textContent = added + ' Ladung(en) importiert.';
+        setTimeout(() => { lb.empty.textContent = 'Noch keine Ladungen eingetragen.'; lb.empty.hidden = loadLog().length > 0; }, 3000);
+      });
+
+      renderLog();
 
       // Initialisierung beim Laden
       const initialState = loadState();
