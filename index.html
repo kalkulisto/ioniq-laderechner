@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#020617">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ioniq Laden">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>Ioniq Laderechner</title>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, system-ui, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.absolute{position:absolute}.relative{position:relative}.bottom-0{bottom:0px}.right-2\.5{right:0.625rem}.right-3\.5{right:0.875rem}.top-0{top:0px}.top-1\/2{top:50%}.mx-auto{margin-left:auto;margin-right:auto}.-ml-1{margin-left:-0.25rem}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mt-0\.5{margin-top:0.125rem}.mt-2{margin-top:0.5rem}.mt-2\.5{margin-top:0.625rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.h-0\.5{height:0.125rem}.h-11{height:2.75rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-full{height:100%}.min-h-screen{min-height:100vh}.w-0\.5{width:0.125rem}.w-11{width:2.75rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-24{width:6rem}.w-28{width:7rem}.w-6{width:1.5rem}.w-full{width:100%}.max-w-3xl{max-width:48rem}.shrink-0{flex-shrink:0}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.overflow-hidden{overflow:hidden}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-sm{border-radius:0.125rem}.rounded-xl{border-radius:0.75rem}.rounded-l-full{border-top-left-radius:9999px;border-bottom-left-radius:9999px}.rounded-r-full{border-top-right-radius:9999px;border-bottom-right-radius:9999px}.border{border-width:1px}.border-t{border-top-width:1px}.border-amber-500\/30{border-color:rgb(245 158 11 / 0.3)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-700\/80{border-color:rgb(51 65 85 / 0.8)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-slate-800\/80{border-color:rgb(30 41 59 / 0.8)}.border-slate-800\/90{border-color:rgb(30 41 59 / 0.9)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500\/15{background-color:rgb(245 158 11 / 0.15)}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-cyan-400{--tw-bg-opacity:1;background-color:rgb(34 211 238 / var(--tw-bg-opacity, 1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-slate-600{--tw-bg-opacity:1;background-color:rgb(71 85 105 / var(--tw-bg-opacity, 1))}.bg-slate-600\/80{background-color:rgb(71 85 105 / 0.8)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-slate-950\/50{background-color:rgb(2 6 23 / 0.5)}.bg-slate-950\/60{background-color:rgb(2 6 23 / 0.6)}.bg-slate-950\/70{background-color:rgb(2 6 23 / 0.7)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-blue-500{--tw-gradient-from:#3b82f6 var(--tw-gradient-from-position);--tw-gradient-to:rgb(59 130 246 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-cyan-400{--tw-gradient-to:#22d3ee var(--tw-gradient-to-position)}.p-0\.5{padding:0.125rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pr-12{padding-right:3rem}.pr-7{padding-right:1.75rem}.pt-3{padding-top:0.75rem}.pt-5{padding-top:1.25rem}.text-left{text-align:left}.text-right{text-align:right}.align-top{vertical-align:top}.font-sans{font-family:Inter, system-ui, sans-serif}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-cyan-400{--tw-text-opacity:1;color:rgb(34 211 238 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-400\/90{color:rgb(52 211 153 / 0.9)}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-blue-500{accent-color:#3b82f6}.accent-emerald-500{accent-color:#10b981}.opacity-0{opacity:0}.shadow-\[0_0_8px_rgba\(52\2c 211\2c 153\2c 0\.9\)\]{--tw-shadow:0 0 8px rgba(52,211,153,0.9);--tw-shadow-colored:0 0 8px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-blue-500\/20{--tw-shadow-color:rgb(59 130 246 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-blue-600\/20{--tw-shadow-color:rgb(37 99 235 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.selection\:bg-blue-500 *::selection{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.selection\:text-white *::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\:bg-blue-500::selection{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.selection\:text-white::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:bg-blue-500:hover{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.focus\:border-blue-500:focus{--tw-border-opacity:1;border-color:rgb(59 130 246 / var(--tw-border-opacity, 1))}.focus\:border-emerald-500:focus{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-blue-500\/30:focus{--tw-ring-color:rgb(59 130 246 / 0.3)}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group[open] .group-open\:rotate-180{--tw-rotate:180deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:justify-end{justify-content:flex-end}.sm\:justify-between{justify-content:space-between}.sm\:p-6{padding:1.5rem}.sm\:py-10{padding-top:2.5rem;padding-bottom:2.5rem}.sm\:text-right{text-align:right}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-5xl{font-size:3rem;line-height:1}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}</style></head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-blue-500 selection:text-white">
+
+  <!-- Hauptcontainer -->
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:py-10">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
+          <!-- Blitz / Lade-Icon -->
+          <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Ioniq Elektro vFL</h1>
+          <p class="text-xs sm:text-sm text-slate-400">Ladezeit- &amp; Ladestandsmonitor (28 kWh)</p>
+        </div>
+      </div>
+
+      <!-- Status & Live-Uhr -->
+      <div class="flex items-center justify-between sm:justify-end gap-3 bg-slate-900/90 border border-slate-800 px-3.5 py-2 rounded-2xl">
+        <div class="text-right">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Aktuelle Uhrzeit</div>
+          <div id="liveClock" class="text-base font-bold tabular-nums text-white">10:44:11</div>
+        </div>
+        <div id="statusBadge" class="px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="statusText">Lädt…</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Haupt-Ergebniskarte (Live-Status) -->
+    <section aria-label="Aktueller Ladestatus" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl mb-6">
+      <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
+        <div>
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Geschätzter Ladestand</span>
+          <div class="flex items-baseline gap-2 mt-0.5">
+            <span id="currentSocDisplay" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white tabular-nums">80,9 %</span>
+            <span id="targetReachedLabel" class="text-sm font-medium text-slate-400">von <span id="targetSocSummary">100</span> % Ziel</span>
+          </div>
+        </div>
+        <div class="text-left sm:text-right">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Voraussichtlich fertig</span>
+          <div id="etaTimeDisplay" class="text-xl sm:text-2xl font-bold text-cyan-400 tabular-nums mt-0.5">ca. 12:16 Uhr</div>
+          <div id="remainingTimeDisplay" class="text-xs text-slate-400 tabular-nums">Restdauer: 01:32 Std</div>
+        </div>
+      </div>
+
+      <!-- Fortschrittsbalken mit Start- und Ziel-Markierung -->
+      <div class="relative mt-4 mb-2">
+        <div class="w-full h-5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700/80 relative">
+          <!-- Start-Basis (grau-blau) -->
+          <div id="barStartFill" class="h-full bg-slate-600/80 rounded-l-full transition-all duration-300 inline-block align-top" style="width: 30%;"></div>
+          <!-- Geladener Zuwachs (cyan-blau) -->
+          <div id="barAddedFill" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-r-full transition-all duration-300 inline-block align-top -ml-1" style="width: 50.8734%;"></div>
+        </div>
+
+        <!-- Ziel-Marker Linie -->
+        <div id="targetMarker" class="absolute top-0 bottom-0 w-0.5 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] transition-all duration-300" style="left: 99.5%;" title="Ziel-Ladestand"></div>
+      </div>
+
+      <!-- Legende unter dem Balken -->
+      <div class="flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2 mt-2">
+        <div class="flex items-center gap-4">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-slate-600 inline-block"></span>
+            Start: <strong id="legendStartSoc" class="text-slate-200 tabular-nums">30 %</strong>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block"></span>
+            Geladen: <strong id="legendAddedSoc" class="text-cyan-300 tabular-nums">+50,9 %</strong>
+          </span>
+        </div>
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span>
+          Ziel: <strong id="legendTargetSoc" class="text-emerald-300 tabular-nums">100 %</strong>
+        </span>
+      </div>
+
+      <!-- 4 Kennzahlen-Kacheln -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-800/90">
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-medium">Ladedauer bisher</div>
+          <div id="elapsedHhMm" class="text-lg font-bold text-white tabular-nums mt-0.5">04:04 Std</div>
+          <div id="elapsedDecimal" class="text-xs text-slate-400 tabular-nums">4,07 Std (dezimal)</div>
+        </div>
+
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-medium">Energie im Akku</div>
+          <div id="currentKwhDisplay" class="text-lg font-bold text-white tabular-nums mt-0.5">22,64 kWh</div>
+          <div id="capacitySubDisplay" class="text-xs text-slate-400 tabular-nums">von 28,0 kWh</div>
+        </div>
+
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-medium">Nachgeladen</div>
+          <div id="addedKwhDisplay" class="text-lg font-bold text-cyan-400 tabular-nums mt-0.5">+14,24 kWh</div>
+          <div id="neededKwhDisplay" class="text-xs text-slate-400 tabular-nums">Offen bis Ziel: 5,36 kWh</div>
+        </div>
+
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-medium">Netto-Ladeleistung</div>
+          <div id="effectivePowerDisplay" class="text-lg font-bold text-white tabular-nums mt-0.5">3,50 kW</div>
+          <div id="powerNoteDisplay" class="text-xs text-slate-400 tabular-nums">~12,5 % / Std</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Eingabebereich -->
+    <section aria-label="Ladedaten eingeben" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2 class="text-base sm:text-lg font-bold text-white">Ladedaten anpassen</h2>
+        <button type="button" id="btnNewSession" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition shadow-md shadow-blue-600/20 cursor-pointer">
+          Neuer Ladevorgang (Jetzt starten)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+        <!-- 1. Startzeit -->
+        <div class="bg-slate-950/60 border border-slate-800/90 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <label for="startTimeInput" class="text-sm font-semibold text-slate-200">Ladestart (Uhrzeit)</label>
+            <button type="button" id="btnSetNow" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition cursor-pointer">
+              Jetzt setzen
+            </button>
+          </div>
+          <input type="time" id="startTimeInput" value="06:40" class="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 rounded-xl px-3.5 py-2.5 text-lg font-bold text-white outline-none tabular-nums">
+          <p id="overnightHint" class="text-[11px] text-slate-400 mt-2">Ladevorgang läuft seit heute 06:40 Uhr.</p>
+        </div>
+
+        <!-- 2. Ladeleistung in kW -->
+        <div class="bg-slate-950/60 border border-slate-800/90 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <label for="powerInput" class="text-sm font-semibold text-slate-200">Ladeleistung (kW)</label>
+            <span class="text-xs text-slate-400">AC / Schuko / Wallbox</span>
+          </div>
+          <div class="relative">
+            <input type="number" id="powerInput" step="0.1" min="0.5" max="70" value="3.5" class="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 rounded-xl px-3.5 py-2.5 pr-12 text-lg font-bold text-white outline-none tabular-nums">
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">kW</span>
+          </div>
+          <!-- Schnellauswahl typischer Ioniq-AC-Ladeleistungen -->
+          <div class="flex flex-wrap gap-1.5 mt-2.5">
+            <button type="button" data-power="2.3" class="power-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">2,3 kW (Schuko)</button>
+            <button type="button" data-power="3.5" class="power-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">3,5 kW</button>
+            <button type="button" data-power="4.6" class="power-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">4,6 kW</button>
+            <button type="button" data-power="6.6" class="power-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">6,6 kW</button>
+          </div>
+        </div>
+
+        <!-- 3. Start-Ladestand in % -->
+        <div class="bg-slate-950/60 border border-slate-800/90 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <label for="startSocInput" class="text-sm font-semibold text-slate-200">Start-Ladestand (%)</label>
+            <span id="startKwhHint" class="text-xs font-medium text-slate-400 tabular-nums">8,40 kWh</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <input type="range" id="startSocSlider" min="0" max="100" step="1" value="30" class="w-full accent-blue-500 cursor-pointer">
+            <div class="relative w-24 shrink-0">
+              <input type="number" id="startSocInput" min="0" max="100" step="1" value="30" class="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-xl px-2.5 py-2 pr-7 text-base font-bold text-white outline-none tabular-nums text-right">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Ziel-Ladestand in % -->
+        <div class="bg-slate-950/60 border border-slate-800/90 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <label for="targetSocInput" class="text-sm font-semibold text-slate-200">Ziel-Ladestand (%)</label>
+            <div class="flex gap-1">
+              <button type="button" data-target="80" class="target-preset px-2 py-0.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer">80%</button>
+              <button type="button" data-target="90" class="target-preset px-2 py-0.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer">90%</button>
+              <button type="button" data-target="100" class="target-preset px-2 py-0.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer">100%</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <input type="range" id="targetSocSlider" min="5" max="100" step="1" value="100" class="w-full accent-emerald-500 cursor-pointer">
+            <div class="relative w-24 shrink-0">
+              <input type="number" id="targetSocInput" min="5" max="100" step="1" value="100" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-2 pr-7 text-base font-bold text-white outline-none tabular-nums text-right">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">%</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Erweiterte Fahrzeug-Einstellungen (einklappbar / kompakt) -->
+      <details class="mt-5 bg-slate-950/50 border border-slate-800/80 rounded-2xl p-4 group">
+        <summary class="text-xs sm:text-sm font-semibold text-slate-300 cursor-pointer select-none flex items-center justify-between">
+          <span>Batterie- &amp; Verlust-Feineinstellung (Ioniq 28 kWh Netto)</span>
+          <span class="text-xs text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+        </summary>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-3 border-t border-slate-800/80">
+          <div>
+            <label for="capacityInput" class="block text-xs font-medium text-slate-400 mb-1">Nutzbare Batteriekapazität (kWh)</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="capacityInput" step="0.5" min="10" max="100" value="28.0" class="w-28 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-bold text-white outline-none tabular-nums">
+              <button type="button" id="btnResetCapacity" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">28,0 kWh (Standard)</button>
+            </div>
+          </div>
+          <div>
+            <label for="efficiencyInput" class="block text-xs font-medium text-slate-400 mb-1">Ladewirkungsgrad (% kommt im Akku an)</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="efficiencyInput" step="1" min="70" max="100" value="100" class="w-24 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-bold text-white outline-none tabular-nums">
+              <span class="text-xs text-slate-400">100 % = rein rechnerisch, ~90 % inkl. Wandlerverlust</span>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Hinweis zur lokalen Speicherung -->
+      <div class="mt-4 flex items-center justify-between text-[11px] text-slate-500">
+        <span>Alle Eingaben werden automatisch lokal auf diesem Gerät gespeichert.</span>
+        <span id="saveIndicator" class="text-emerald-400/90 opacity-0 transition-opacity duration-300">Gespeichert ✓</span>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'ioniq_vfl_charger_v1';
+
+      // DOM-Elemente referenzieren
+      const els = {
+        liveClock: document.getElementById('liveClock'),
+        statusBadge: document.getElementById('statusBadge'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        currentSocDisplay: document.getElementById('currentSocDisplay'),
+        targetReachedLabel: document.getElementById('targetReachedLabel'),
+        targetSocSummary: document.getElementById('targetSocSummary'),
+        etaTimeDisplay: document.getElementById('etaTimeDisplay'),
+        remainingTimeDisplay: document.getElementById('remainingTimeDisplay'),
+        barStartFill: document.getElementById('barStartFill'),
+        barAddedFill: document.getElementById('barAddedFill'),
+        targetMarker: document.getElementById('targetMarker'),
+        legendStartSoc: document.getElementById('legendStartSoc'),
+        legendAddedSoc: document.getElementById('legendAddedSoc'),
+        legendTargetSoc: document.getElementById('legendTargetSoc'),
+        elapsedHhMm: document.getElementById('elapsedHhMm'),
+        elapsedDecimal: document.getElementById('elapsedDecimal'),
+        currentKwhDisplay: document.getElementById('currentKwhDisplay'),
+        capacitySubDisplay: document.getElementById('capacitySubDisplay'),
+        addedKwhDisplay: document.getElementById('addedKwhDisplay'),
+        neededKwhDisplay: document.getElementById('neededKwhDisplay'),
+        effectivePowerDisplay: document.getElementById('effectivePowerDisplay'),
+        powerNoteDisplay: document.getElementById('powerNoteDisplay'),
+        startTimeInput: document.getElementById('startTimeInput'),
+        powerInput: document.getElementById('powerInput'),
+        startSocInput: document.getElementById('startSocInput'),
+        startSocSlider: document.getElementById('startSocSlider'),
+        startKwhHint: document.getElementById('startKwhHint'),
+        targetSocInput: document.getElementById('targetSocInput'),
+        targetSocSlider: document.getElementById('targetSocSlider'),
+        capacityInput: document.getElementById('capacityInput'),
+        efficiencyInput: document.getElementById('efficiencyInput'),
+        overnightHint: document.getElementById('overnightHint'),
+        saveIndicator: document.getElementById('saveIndicator'),
+        btnSetNow: document.getElementById('btnSetNow'),
+        btnNewSession: document.getElementById('btnNewSession'),
+        btnResetCapacity: document.getElementById('btnResetCapacity')
+      };
+
+      // Standardwerte (passend zum Ioniq Elektro vFL)
+      const defaults = {
+        startTime: '06:40',
+        power: 3.5,
+        startSoc: 30,
+        targetSoc: 100,
+        capacity: 28.0,
+        efficiency: 100
+      };
+
+      let saveToastTimeout = null;
+
+      // Zahlen im deutschen Format (Komma statt Punkt) formatieren
+      function fmtNum(val, decimals = 2) {
+        return Number(val).toLocaleString('de-DE', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      // Minuten in HH:MM formatieren
+      function fmtDurationHhMm(totalMinutes) {
+        const clamped = Math.max(0, Math.round(totalMinutes));
+        const h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+      }
+
+      // Aktuelle Uhrzeit als HH:MM String
+      function getCurrentTimeStr(dateObj = new Date()) {
+        return String(dateObj.getHours()).padStart(2, '0') + ':' + String(dateObj.getMinutes()).padStart(2, '0');
+      }
+
+      // Einstellungen aus localStorage laden
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...defaults };
+          const parsed = JSON.parse(raw);
+          return { ...defaults, ...parsed };
+        } catch (e) {
+          return { ...defaults };
+        }
+      }
+
+      // Einstellungen im localStorage sichern
+      function saveState(showFeedback = true) {
+        try {
+          const state = {
+            startTime: els.startTimeInput.value || defaults.startTime,
+            power: parseFloat(els.powerInput.value) || defaults.power,
+            startSoc: Number.isFinite(parseFloat(els.startSocInput.value)) ? parseFloat(els.startSocInput.value) : defaults.startSoc,
+            targetSoc: Number.isFinite(parseFloat(els.targetSocInput.value)) ? parseFloat(els.targetSocInput.value) : defaults.targetSoc,
+            capacity: parseFloat(els.capacityInput.value) || defaults.capacity,
+            efficiency: parseFloat(els.efficiencyInput.value) || defaults.efficiency
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+          if (showFeedback) {
+            els.saveIndicator.style.opacity = '1';
+            clearTimeout(saveToastTimeout);
+            saveToastTimeout = setTimeout(() => {
+              els.saveIndicator.style.opacity = '0';
+            }, 1500);
+          }
+        } catch (e) {
+          // Falls Speicher blockiert ist, still ignorieren
+        }
+      }
+
+      // Werte in Eingabefelder schreiben
+      function applyStateToInputs(state) {
+        els.startTimeInput.value = state.startTime;
+        els.powerInput.value = state.power;
+        els.startSocInput.value = state.startSoc;
+        els.startSocSlider.value = state.startSoc;
+        els.targetSocInput.value = state.targetSoc;
+        els.targetSocSlider.value = state.targetSoc;
+        els.capacityInput.value = state.capacity;
+        els.efficiencyInput.value = state.efficiency;
+      }
+
+      // Hauptberechnung & UI-Update
+      function updateCalculation() {
+        const now = new Date();
+
+        // Live-Uhrzeit aktualisieren
+        els.liveClock.textContent =
+          String(now.getHours()).padStart(2, '0') + ':' +
+          String(now.getMinutes()).padStart(2, '0') + ':' +
+          String(now.getSeconds()).padStart(2, '0');
+
+        // Eingabewerte sicher auslesen
+        const capacity = Math.max(1, parseFloat(els.capacityInput.value) || 28.0);
+        const efficiency = Math.min(100, Math.max(10, parseFloat(els.efficiencyInput.value) || 100)) / 100;
+        const rawPower = Math.max(0.1, parseFloat(els.powerInput.value) || 3.5);
+        const effectivePower = rawPower * efficiency;
+
+        const startSoc = Math.min(100, Math.max(0, parseFloat(els.startSocInput.value) || 0));
+        const targetSoc = Math.min(100, Math.max(1, parseFloat(els.targetSocInput.value) || 100));
+
+        // Startzeit parsen (HH:MM)
+        const timeParts = (els.startTimeInput.value || '06:40').split(':');
+        const startHour = parseInt(timeParts[0], 10) || 0;
+        const startMin = parseInt(timeParts[1], 10) || 0;
+
+        // Start-Date-Objekt bestimmen (Tageswechsel über Mitternacht berücksichtigen)
+        const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), startHour, startMin, 0);
+        let isOvernight = false;
+        if (startDate.getTime() > now.getTime()) {
+          startDate.setDate(startDate.getDate() - 1);
+          isOvernight = true;
+        }
+
+        els.overnightHint.textContent = isOvernight
+          ? 'Hinweis: Startzeit liegt vor Mitternacht (gestern) – Tageswechsel wird mitberechnet.'
+          : 'Ladevorgang läuft seit heute ' + String(startHour).padStart(2, '0') + ':' + String(startMin).padStart(2, '0') + ' Uhr.';
+
+        // Verstrichene Zeit in Stunden (dezimal) & Minuten
+        const elapsedMs = Math.max(0, now.getTime() - startDate.getTime());
+        const elapsedHours = elapsedMs / (1000 * 60 * 60);
+        const elapsedMinutes = elapsedMs / (1000 * 60);
+
+        // Energiemengen berechnen
+        const startKwh = (startSoc / 100) * capacity;
+        const targetKwh = (targetSoc / 100) * capacity;
+        const rawAddedKwh = elapsedHours * effectivePower;
+
+        // Maximal bis 100 % Akku-Kapazität deckeln
+        const maxAddableKwh = Math.max(0, capacity - startKwh);
+        const addedKwh = Math.min(rawAddedKwh, maxAddableKwh);
+        const currentKwh = Math.min(capacity, startKwh + addedKwh);
+        const currentSoc = Math.min(100, (currentKwh / capacity) * 100);
+        const addedSoc = Math.max(0, currentSoc - startSoc);
+
+        // Status prüfen: Ziel erreicht oder voll?
+        const isTargetReached = currentSoc >= targetSoc - 0.05 || currentKwh >= capacity - 0.01;
+
+        // Verbleibende Energiemenge und Restdauer bis Ziel-%
+        const remainingKwhToTarget = Math.max(0, targetKwh - currentKwh);
+        const remainingHoursToTarget = effectivePower > 0 ? (remainingKwhToTarget / effectivePower) : 0;
+        const remainingMinutesToTarget = remainingHoursToTarget * 60;
+
+        // Voraussichtliche Endzeit berechnen
+        const etaDate = new Date(now.getTime() + remainingHoursToTarget * 3600 * 1000);
+        const etaStr = String(etaDate.getHours()).padStart(2, '0') + ':' + String(etaDate.getMinutes()).padStart(2, '0');
+        const isEtaTomorrow = etaDate.getDate() !== now.getDate();
+
+        // UI aktualisieren: Hauptwerte
+        els.currentSocDisplay.textContent = fmtNum(currentSoc, 1) + ' %';
+        els.targetSocSummary.textContent = Math.round(targetSoc);
+        els.startKwhHint.textContent = fmtNum(startKwh, 2) + ' kWh';
+
+        if (isTargetReached) {
+          els.statusBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5';
+          els.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          els.statusText.textContent = currentSoc >= 99.9 ? 'Voll (100 %)' : 'Ziel erreicht';
+          els.etaTimeDisplay.textContent = 'Fertig';
+          els.etaTimeDisplay.className = 'text-xl sm:text-2xl font-bold text-emerald-400 tabular-nums mt-0.5';
+          els.remainingTimeDisplay.textContent = 'Restdauer: 00:00 Std';
+        } else {
+          els.statusBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1.5';
+          els.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          els.statusText.textContent = 'Lädt…';
+          els.etaTimeDisplay.textContent = 'ca. ' + etaStr + ' Uhr' + (isEtaTomorrow ? ' (+1T)' : '');
+          els.etaTimeDisplay.className = 'text-xl sm:text-2xl font-bold text-cyan-400 tabular-nums mt-0.5';
+          els.remainingTimeDisplay.textContent = 'Restdauer: ' + fmtDurationHhMm(remainingMinutesToTarget) + ' Std';
+        }
+
+        // Fortschrittsbalken & Marker
+        els.barStartFill.style.width = startSoc + '%';
+        els.barAddedFill.style.width = Math.min(100 - startSoc, addedSoc) + '%';
+        els.targetMarker.style.left = Math.min(99.5, Math.max(0.5, targetSoc)) + '%';
+
+        els.legendStartSoc.textContent = Math.round(startSoc) + ' %';
+        els.legendAddedSoc.textContent = '+' + fmtNum(addedSoc, 1) + ' %';
+        els.legendTargetSoc.textContent = Math.round(targetSoc) + ' %';
+
+        // 4 Kennzahlen-Kacheln
+        els.elapsedHhMm.textContent = fmtDurationHhMm(elapsedMinutes) + ' Std';
+        els.elapsedDecimal.textContent = fmtNum(elapsedHours, 2) + ' Std (dezimal)';
+
+        els.currentKwhDisplay.textContent = fmtNum(currentKwh, 2) + ' kWh';
+        els.capacitySubDisplay.textContent = 'von ' + fmtNum(capacity, 1) + ' kWh';
+
+        els.addedKwhDisplay.textContent = '+' + fmtNum(addedKwh, 2) + ' kWh';
+        els.neededKwhDisplay.textContent = remainingKwhToTarget > 0
+          ? 'Offen bis Ziel: ' + fmtNum(remainingKwhToTarget, 2) + ' kWh'
+          : 'Zielmenge erreicht';
+
+        els.effectivePowerDisplay.textContent = fmtNum(effectivePower, 2) + ' kW';
+        const percentPerHour = (effectivePower / capacity) * 100;
+        els.powerNoteDisplay.textContent = '~' + fmtNum(percentPerHour, 1) + ' % / Std';
+      }
+
+      // Event-Listener für Slider & Zahleneingaben synchronisieren
+      els.startSocSlider.addEventListener('input', () => {
+        els.startSocInput.value = els.startSocSlider.value;
+        saveState();
+        updateCalculation();
+      });
+
+      els.startSocInput.addEventListener('input', () => {
+        const val = Math.min(100, Math.max(0, parseFloat(els.startSocInput.value) || 0));
+        els.startSocSlider.value = val;
+        saveState();
+        updateCalculation();
+      });
+
+      els.targetSocSlider.addEventListener('input', () => {
+        els.targetSocInput.value = els.targetSocSlider.value;
+        saveState();
+        updateCalculation();
+      });
+
+      els.targetSocInput.addEventListener('input', () => {
+        const val = Math.min(100, Math.max(1, parseFloat(els.targetSocInput.value) || 100));
+        els.targetSocSlider.value = val;
+        saveState();
+        updateCalculation();
+      });
+
+      // Weitere Eingaben
+      [els.startTimeInput, els.powerInput, els.capacityInput, els.efficiencyInput].forEach((input) => {
+        input.addEventListener('input', () => {
+          saveState();
+          updateCalculation();
+        });
+      });
+
+      // Schnellauswahl Ladeleistung
+      document.querySelectorAll('.power-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          els.powerInput.value = btn.getAttribute('data-power');
+          saveState();
+          updateCalculation();
+        });
+      });
+
+      // Schnellauswahl Ziel-Ladestand
+      document.querySelectorAll('.target-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-target');
+          els.targetSocInput.value = val;
+          els.targetSocSlider.value = val;
+          saveState();
+          updateCalculation();
+        });
+      });
+
+      // "Jetzt setzen"-Buttons
+      function setStartToNow() {
+        els.startTimeInput.value = getCurrentTimeStr();
+        saveState();
+        updateCalculation();
+      }
+
+      els.btnSetNow.addEventListener('click', setStartToNow);
+      els.btnNewSession.addEventListener('click', setStartToNow);
+
+      // Kapazität auf 28 kWh zurücksetzen
+      els.btnResetCapacity.addEventListener('click', () => {
+        els.capacityInput.value = '28.0';
+        saveState();
+        updateCalculation();
+      });
+
+      // Initialisierung beim Laden
+      const initialState = loadState();
+      applyStateToInputs(initialState);
+      updateCalculation();
+
+      // Automatische Live-Aktualisierung jede Sekunde (Uhrzeit + Berechnung)
+      setInterval(updateCalculation, 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) updateCalculation(); });
+
+      // Service Worker für Offline-Nutzung / Installation als App
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+    })();
+  </script>
+
+</body></html>
