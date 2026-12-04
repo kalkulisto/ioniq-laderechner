@@ -241,6 +241,7 @@
           <div class="seg" role="group" aria-label="Ziel-Ladestand">
             <button type="button" data-target="80" class="target-preset">80 %</button>
             <button type="button" data-target="90" class="target-preset">90 %</button>
+            <button type="button" data-target="94" class="target-preset">94 %</button>
             <button type="button" data-target="100" class="target-preset">100 %</button>
           </div>
         </div>
@@ -581,8 +582,8 @@
         els.startTimeInput.value = state.startTime;
         els.powerInput.value = state.power;
         els.startSocInput.value = state.startSoc;
-        // nur 80 / 90 / 100 – ältere Werte auf den nächsten einrasten
-        els.targetSocInput.value = [80, 90, 100].reduce((best, v) => Math.abs(v - state.targetSoc) < Math.abs(best - state.targetSoc) ? v : best, 100);
+        // nur 80 / 90 / 94 / 100 – ältere Werte auf den nächsten einrasten
+        els.targetSocInput.value = [80, 90, 94, 100].reduce((best, v) => Math.abs(v - state.targetSoc) < Math.abs(best - state.targetSoc) ? v : best, 100);
         markTarget();
         els.capacityInput.value = state.capacity;
         els.efficiencyInput.value = state.efficiency;
