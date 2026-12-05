@@ -44,6 +44,10 @@
 .stop-btn{width:100%;margin-top:1rem;padding:.75rem;border-radius:1rem;font-size:.875rem;font-weight:700;border:1px solid #7f1d1d;background:#450a0a99;color:#fecaca;cursor:pointer}
 .stop-btn:hover{background:#7f1d1d}
 .stop-btn.resume{border-color:#334155;background:#1e293b;color:#e2e8f0}
+.lb-fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.5rem;user-select:none}
+.lb-fold summary::-webkit-details-marker{display:none}
+.lb-fold summary::before{content:'▸';font-size:12px;transition:transform .15s}
+.lb-fold[open] summary::before{transform:rotate(90deg)}
 </style></head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-blue-500 selection:text-white">
 
@@ -312,8 +316,11 @@
 
       <div id="lbEmpty" class="lb-sub">Noch keine Ladungen eingetragen.</div>
       <div id="lbSummary"></div>
-      <div id="lbList"></div>
-      <button type="button" id="lbShowAll" class="lb-btn mt-2" hidden>Alle anzeigen</button>
+      <details id="lbListDetails" class="lb-fold" hidden>
+        <summary class="lb-h3"><span id="lbListTitle">Ladungen</span></summary>
+        <div id="lbList"></div>
+        <button type="button" id="lbShowAll" class="lb-btn mt-2" hidden>Alle anzeigen</button>
+      </details>
 
       <div class="flex flex-wrap gap-2 mt-5 pt-4 border-t border-slate-800/80">
         <button type="button" id="lbExport" class="lb-btn">CSV exportieren</button>
@@ -954,7 +961,9 @@
         // Einträge
         const shown = showAllEntries ? log : log.slice(0, 10);
         const segs = computeSegments(log);
-        lb.list.innerHTML = log.length ? '<div class="lb-h3">Ladungen</div>' + shown.map((e) => {
+        $('lbListDetails').hidden = !log.length;
+        $('lbListTitle').textContent = 'Ladungen (' + log.length + ')';
+        lb.list.innerHTML = log.length ? shown.map((e) => {
           const isDc = e.mode === 'DC50' || e.mode === 'HPC';
           const socPart = (e.startSoc !== '' && e.endSoc !== '' && e.startSoc != null && e.endSoc != null) ? e.startSoc + ' → ' + e.endSoc + ' %' : '';
           const durPart = e.duration ? fmtDurationHhMm(e.duration) + ' Std' : '';
