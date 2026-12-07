@@ -48,6 +48,20 @@
 .lb-fold summary::-webkit-details-marker{display:none}
 .lb-fold summary::before{content:'▸';font-size:12px;transition:transform .15s}
 .lb-fold[open] summary::before{transform:rotate(90deg)}
+.st-tiles{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.st-tile{border:1px solid #1e293b;border-radius:1rem;padding:.75rem .875rem;background:#020617b3}
+.st-tile .lbl{font-size:11px;color:#94a3b8;font-weight:500}
+.st-tile .val{font-size:1.625rem;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:.125rem}
+.st-tile .val small{font-size:.875rem;font-weight:600;color:#cbd5e1;margin-left:.2rem}
+.st-year{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.st-year button{background:none;border:1px solid #334155;color:#cbd5e1;border-radius:.5rem;width:2rem;height:1.75rem;cursor:pointer}
+.st-year button:disabled{opacity:.3;cursor:default}
+.st-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:.625rem .75rem;margin-top:.5rem}
+.st-legend .it{display:flex;gap:.5rem;align-items:flex-start}
+.st-legend .dot{width:10px;height:10px;border-radius:3px;margin-top:4px;flex-shrink:0}
+.st-legend .nm{font-size:.8125rem;font-weight:600;color:#e2e8f0}
+.st-legend .sub{font-size:11px;color:#94a3b8;font-variant-numeric:tabular-nums}
+#stDetail{min-height:1.1rem;font-size:11px;color:#cbd5e1;text-align:center;font-variant-numeric:tabular-nums}
 </style></head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-blue-500 selection:text-white">
 
@@ -315,6 +329,19 @@
       </form>
 
       <div id="lbEmpty" class="lb-sub">Noch keine Ladungen eingetragen.</div>
+      <div id="lbStats" class="mb-5" hidden>
+        <div class="st-year">
+          <div class="lb-h3" style="margin:0">Statistik <span id="stYear"></span></div>
+          <div class="flex gap-1"><button type="button" id="stPrev" aria-label="Vorheriges Jahr">‹</button><button type="button" id="stNext" aria-label="Nächstes Jahr">›</button></div>
+        </div>
+        <div class="st-tiles">
+          <div class="st-tile"><div class="lbl">Insgesamt geladen</div><div class="val" id="stKwh">0<small>kWh</small></div></div>
+          <div class="st-tile"><div class="lbl">Gesamtausgaben</div><div class="val" id="stCost">0 €</div></div>
+        </div>
+        <svg id="stChart" viewBox="0 0 360 150" class="w-full mt-4" role="img" aria-label="Geladene kWh pro Monat nach Ladeort"></svg>
+        <div id="stDetail"></div>
+        <div class="st-legend" id="stLegend"></div>
+      </div>
       <div id="lbSummary"></div>
       <details id="lbListDetails" class="lb-fold" hidden>
         <summary class="lb-h3"><span id="lbListTitle">Ladungen</span></summary>
@@ -912,9 +939,92 @@
         return log.filter((e) => Number.isFinite(e.odo) && e.date <= date).reduce((m, e) => Math.max(m, e.odo), -Infinity);
       }
 
+      // ---------- Statistik (Jahresansicht wie in der Tesla-App) ----------
+      const ST_CATS = [
+        { key: 'home', name: 'Zuhause', color: '#3b82f6', modes: ['HOME'] },
+        { key: 'work', name: 'Arbeit', color: '#d98714', modes: ['WORK'] },
+        { key: 'fast', name: 'Schnelllader', color: '#e11d48', modes: ['DC50', 'HPC'] }
+      ];
+      const MONTH_LETTERS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+      let stYear = null, stYears = [];
+
+      function renderStats(log) {
+        const box = $('lbStats');
+        if (!log.length) { box.hidden = true; return; }
+        box.hidden = false;
+        const years = [...new Set(log.map((e) => +e.date.slice(0, 4)))].sort();
+        stYears = years;
+        if (stYear == null || !years.includes(stYear)) stYear = years[years.length - 1];
+        $('stYear').textContent = stYear;
+        $('stPrev').disabled = stYear <= years[0];
+        $('stNext').disabled = stYear >= years[years.length - 1];
+
+        // Monat x Kategorie
+        const m = Array.from({ length: 12 }, () => ({ home: 0, work: 0, fast: 0, cost: 0 }));
+        let totKwh = 0, totCost = 0;
+        const catTot = { home: 0, work: 0, fast: 0 };
+        log.filter((e) => +e.date.slice(0, 4) === stYear).forEach((e) => {
+          const cat = ST_CATS.find((c) => c.modes.includes(e.mode)) || ST_CATS[0];
+          const mi = +e.date.slice(5, 7) - 1;
+          m[mi][cat.key] += e.kwh; m[mi].cost += e.kwh * e.price;
+          catTot[cat.key] += e.kwh; totKwh += e.kwh; totCost += e.kwh * e.price;
+        });
+        $('stKwh').innerHTML = fmtNum(totKwh, 0) + '<small>kWh</small>';
+        $('stCost').textContent = fmtNum(totCost, totCost < 100 ? 2 : 0) + ' €';
+
+        // Balkendiagramm
+        const W = 360, top = 14, base = 118, left = 6, right = 52;
+        const colW = (W - left - right) / 12, barW = 10, GAP = 2;
+        const maxV = Math.max(1, ...m.map((x) => x.home + x.work + x.fast));
+        const scale = (base - top) / maxV;
+        let svg = '<line x1="' + left + '" x2="' + (W - right + 4) + '" y1="' + top + '" y2="' + top + '" stroke="#334155" stroke-width="1"/>' +
+          '<text x="' + (W - right + 10) + '" y="' + (top + 4) + '" fill="#94a3b8" font-size="11">' + fmtNum(maxV, 0) + '</text>' +
+          '<text x="' + (W - right + 10) + '" y="' + (top + 17) + '" fill="#94a3b8" font-size="11">kWh</text>' +
+          '<text x="' + (W - right + 10) + '" y="' + (base + 4) + '" fill="#94a3b8" font-size="11">0</text>';
+        m.forEach((x, i) => {
+          const cx = left + colW * i + colW / 2;
+          const sum = x.home + x.work + x.fast;
+          if (sum <= 0) {
+            svg += '<circle cx="' + cx + '" cy="' + base + '" r="2" fill="#475569"/>';
+          } else {
+            let y = base;
+            ST_CATS.forEach((c) => {
+              const v = x[c.key]; if (v <= 0) return;
+              const h = Math.max(3, v * scale);
+              svg += '<rect x="' + (cx - barW / 2) + '" y="' + (y - h).toFixed(1) + '" width="' + barW + '" height="' + Math.max(1, h - GAP).toFixed(1) + '" rx="3" fill="' + c.color + '"/>';
+              y -= h;
+            });
+          }
+          svg += '<text x="' + cx + '" y="' + (base + 22) + '" fill="#94a3b8" font-size="11" text-anchor="middle">' + MONTH_LETTERS[i] + '</text>' +
+            '<rect class="st-hit" data-m="' + i + '" x="' + (cx - colW / 2) + '" y="0" width="' + colW + '" height="' + (base + 28) + '" fill="transparent" style="cursor:pointer"/>';
+        });
+        $('stChart').innerHTML = svg;
+        $('stChart').__months = m;
+        $('stDetail').textContent = 'Monat antippen für Details';
+
+        // Legende
+        $('stLegend').innerHTML = ST_CATS.map((c) => {
+          const pct = totKwh > 0 ? Math.round(catTot[c.key] / totKwh * 100) : 0;
+          return '<div class="it"><span class="dot" style="background:' + c.color + '"></span><div><div class="nm">' + c.name +
+            '</div><div class="sub">' + fmtNum(catTot[c.key], 0) + ' kWh · ' + pct + ' %</div></div></div>';
+        }).join('');
+      }
+
+      $('stChart').addEventListener('click', (ev) => {
+        const hit = ev.target.closest('.st-hit'); if (!hit) return;
+        const i = +hit.getAttribute('data-m'), x = $('stChart').__months[i];
+        const sum = x.home + x.work + x.fast;
+        $('stDetail').textContent = sum <= 0 ? MONTHS[i] + ' ' + stYear + ': keine Ladungen'
+          : MONTHS[i] + ' ' + stYear + ': ' + fmtNum(sum, 0) + ' kWh · ' + fmtNum(x.cost, 2) + ' € — ' +
+            ST_CATS.filter((c) => x[c.key] > 0).map((c) => c.name + ' ' + fmtNum(x[c.key], 0)).join(' · ');
+      });
+      $('stPrev').addEventListener('click', () => { const i = stYears.indexOf(stYear); if (i > 0) { stYear = stYears[i - 1]; renderLog(); } });
+      $('stNext').addEventListener('click', () => { const i = stYears.indexOf(stYear); if (i < stYears.length - 1) { stYear = stYears[i + 1]; renderLog(); } });
+
       function renderLog() {
         const log = loadLog().sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
         lb.empty.hidden = log.length > 0;
+        renderStats(log);
 
         // Monatsübersicht
         if (log.length) {
