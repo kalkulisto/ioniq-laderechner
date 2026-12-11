@@ -584,13 +584,16 @@
         const now = Date.now();
         const sched = nf.scheduled; // { at, level }
         const pending = sched && sched.at > now + 10000;
-        const want = nf.enabled && nf.topic && atMs != null && atMs > now + 15000 && atMs < now + 3 * 86400000;
-        if (!want) {
+        // Zurückziehen nur, wenn wirklich keine Nachricht mehr gebraucht wird
+        // (aus, gestoppt, Ladestand schon erreicht) – nie kurz vor dem Zustellzeitpunkt
+        if (!nf.enabled || !nf.topic || atMs == null) {
           if (pending) { nfCancel(); }
           if (sched) { nf.scheduled = null; nfSave(); }
           nfRenderState();
           return;
         }
+        // Zeitpunkt steht kurz bevor oder liegt außerhalb des ntfy-Fensters: nichts ändern
+        if (atMs <= now + 15000 || atMs >= now + 3 * 86400000) { nfRenderState(); return; }
         const same = pending && sched.level === level && Math.abs(sched.at - atMs) < 90000;
         if (same || now - nfLastCall < 4000) { nfRenderState(); return; }
         nfLastCall = now;
