@@ -586,7 +586,14 @@
         const pending = sched && sched.at > now + 10000;
         // Zurückziehen nur, wenn wirklich keine Nachricht mehr gebraucht wird
         // (aus, gestoppt, Ladestand schon erreicht) – nie kurz vor dem Zustellzeitpunkt
-        if (!nf.enabled || !nf.topic || atMs == null) {
+        // Stufe laut Rechnung erreicht: geplante Nachricht stehen lassen (sie kommt gleich bzw. kam schon).
+        // Nur zurückziehen, wenn sie deutlich zu spät käme – dann wurden Eingaben geändert.
+        if (atMs === 'reached' && nf.enabled && nf.topic) {
+          if (sched && sched.at > now + 120000) { nfCancel(); nf.scheduled = null; nfSave(); }
+          nfRenderState();
+          return;
+        }
+        if (!nf.enabled || !nf.topic || atMs == null || atMs === 'reached') {
           if (pending) { nfCancel(); }
           if (sched) { nf.scheduled = null; nfSave(); }
           nfRenderState();
@@ -860,7 +867,7 @@
           els.neededKwhDisplay.textContent += ' (DC max. ' + DC_MAX_SOC + ' %)';
         }
         lastCalc = { startDate, startSoc, currentSoc, addedKwh, elapsedMinutes };
-        notifySync(stopTime || notifyHours == null ? null : now.getTime() + notifyHours * 3600000, notifyLevel(targetSoc), mode);
+        notifySync(stopTime ? null : (notifyHours == null ? 'reached' : now.getTime() + notifyHours * 3600000), notifyLevel(targetSoc), mode);
         const stopLabel = stopTime ? '▶ Stopp aufheben' : '■ Ladevorgang stoppen';
         if (els.btnStop.textContent !== stopLabel) {
           els.btnStop.textContent = stopLabel;
