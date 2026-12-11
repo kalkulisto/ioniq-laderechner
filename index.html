@@ -406,7 +406,7 @@
             <button type="button" id="lbQrCopy" class="lb-btn">Link kopieren</button>
             <button type="button" id="lbQrHide" class="lb-btn">Ausblenden</button>
           </div>
-          <p class="lb-sub mt-2">Mit der Handy-Kamera scannen und den Link öffnen – dann „Übernehmen“ tippen. Der Code enthält dein Token, also nicht weitergeben.</p>
+          <p class="lb-sub mt-2">Mit der Handy-Kamera scannen und den Link öffnen – dann „Übernehmen“ tippen. Überträgt Google-Verbindung und Benachrichtigungs-Thema. Der Code enthält dein Token, also nicht weitergeben.</p>
         </div>
         <p id="lbSyncMsg" class="lb-sub mt-2"></p>
       </details>
@@ -1365,7 +1365,7 @@
       // ---------- Einrichtungslink / QR-Code ----------
       const b64e = (t) => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       const b64d = (t) => decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))));
-      function setupLink(c) { return location.origin + location.pathname + '#sync=' + b64e(JSON.stringify({ u: c.url, t: c.token })); }
+      function setupLink(c) { return location.origin + location.pathname + '#sync=' + b64e(JSON.stringify({ u: c.url, t: c.token, n: nf.topic, ne: !!nf.enabled, nl: nf.level })); }
       function loadQrLib() {
         return window.qrcode ? Promise.resolve() : new Promise((res, rej) => {
           const sc = document.createElement('script'); sc.src = 'qrcode.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
@@ -1391,11 +1391,11 @@
       if (location.hash.startsWith('#sync=')) {
         try {
           const d = JSON.parse(b64d(location.hash.slice(6)));
-          if (/^https:\/\/script\.google\.com\//.test(d.u) && d.t) pendingSync = { url: d.u, token: d.t };
+          if (/^https:\/\/script\.google\.com\//.test(d.u) && d.t) pendingSync = { url: d.u, token: d.t, topic: /^[A-Za-z0-9_-]{8,64}$/.test(d.n || '') ? d.n : null, nEnabled: !!d.ne, nLevel: d.nl };
         } catch (e) {}
         history.replaceState(null, '', location.pathname + location.search);
         if (pendingSync) {
-          $('lbImportInfo').textContent = pendingSync.url;
+          $('lbImportInfo').textContent = pendingSync.url + (pendingSync.topic ? ' · Benachrichtigung: ' + pendingSync.topic : '');
           $('lbImportBanner').hidden = false;
           $('lbSyncDetails').open = true;
           setTimeout(() => $('lbSyncDetails').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
@@ -1405,6 +1405,12 @@
       $('lbImportAccept').addEventListener('click', () => {
         if (!pendingSync) return;
         sync.url.value = pendingSync.url; sync.token.value = pendingSync.token;
+        if (pendingSync.topic) {
+          if (nf.scheduled) { nfCancel(); nf.scheduled = null; }
+          nf.topic = pendingSync.topic; nf.enabled = pendingSync.nEnabled;
+          if (['70', '80', '90', 'target'].includes(String(pendingSync.nLevel))) nf.level = String(pendingSync.nLevel);
+          nfSave(); nfEls.topic.value = nf.topic; nfEls.en.checked = nf.enabled; nfMarkLevel(); updateCalculation();
+        }
         pendingSync = null; $('lbImportBanner').hidden = true;
         $('lbSyncSave').click(); // speichern & testen
       });
