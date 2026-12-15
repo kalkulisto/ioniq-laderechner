@@ -53,7 +53,7 @@
     </div>
     <div>
       <h1>Nils OBD</h1>
-      <div class="sub">Android-App · Vgate iCar Pro 2S · v0.1</div>
+      <div class="sub">Android-App · Vgate iCar Pro 2S · v0.2</div>
     </div>
   </header>
 
@@ -69,7 +69,7 @@
       <button class="primary big" id="btnConnect">Verbinden</button>
       <button id="btnDisconnect" disabled>Trennen</button>
     </div>
-    <p class="hint" style="margin-top:.75rem">Auto auf „Ready“, Car Scanner, nRF Connect und Chrome-Testseite geschlossen. Im Auswahlfenster <b>IOS-Vlink</b> antippen.</p>
+    <p class="hint" style="margin-top:.75rem">Auto auf „Ready“, Car Scanner, nRF Connect und Chrome-Testseite geschlossen. Ist der Adapter gekoppelt, verbindet die App direkt. Sonst im Auswahlfenster <b>IOS-Vlink</b> antippen.</p>
   </div>
 
   <!-- 2. Daten holen -->
@@ -225,7 +225,7 @@ function render() {
   const keys = Object.keys(results);
   if (!keys.length) return;
 
-  let out = `Nils OBD v0.1 · ${new Date().toLocaleString('de-DE')}\n`;
+  let out = `Nils OBD v0.2 · ${new Date().toLocaleString('de-DE')}\n`;
   out += `Adapter: Vgate iCar Pro 2S · Header 7E4 (BMS)\n`;
   for (const k of keys) {
     const r = results[k];
@@ -260,13 +260,24 @@ async function connect() {
   connecting = true;
   try {
     setStatus('busy', 'Bluetooth starten…');
-    await BleClient.initialize({ androidNeverForLocation: true });
-    setStatus('busy', 'Suche Adapter…');
-    device = await BleClient.requestDevice({
-      namePrefix: 'IOS-Vlink',
-      optionalServices: CHANNELS.map((c) => c.svc),
-    });
-    log('info', 'Gewählt: ' + (device.name || device.deviceId));
+    await BleClient.initialize();
+    // 1) Schon gekoppelt? Dann ohne Suche direkt nehmen
+    device = null;
+    try {
+      const bonded = await BleClient.getBondedDevices();
+      log('info', 'Gekoppelte Geräte: ' + (bonded.map((d) => d.name || d.deviceId).join(', ') || 'keine'));
+      device = bonded.find((d) => /ios-vlink|vlink/i.test(d.name || '')) || null;
+      if (device) log('info', 'Nehme gekoppelten Adapter ' + device.name + ' (' + device.deviceId + ')');
+    } catch (e) { log('err', '✕ Gekoppelte Geräte: ' + e.message); }
+    // 2) Sonst suchen – ohne Namensfilter, damit der Adapter auf jeden Fall in der Liste auftaucht
+    if (!device) {
+      try {
+        if (!(await BleClient.isLocationEnabled())) log('err', '✕ Standort ist aus – ältere Android-Versionen finden dann keine Geräte');
+      } catch (_) {}
+      setStatus('busy', 'Suche Adapter…');
+      device = await BleClient.requestDevice({ optionalServices: CHANNELS.map((c) => c.svc) });
+      log('info', 'Gewählt: ' + (device.name || device.deviceId));
+    }
 
     for (let attempt = 1; attempt <= 3 && !chr; attempt++) {
       setStatus('busy', `Verbinde mit ${device.name || 'Adapter'}… (Versuch ${attempt}/3)`);
