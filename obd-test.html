@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#020617">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Nils OBD-Test</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:#020617;color:#f1f5f9;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+       padding:calc(env(safe-area-inset-top) + 1.25rem) 1rem calc(env(safe-area-inset-bottom) + 2rem)}
+  .wrap{max-width:48rem;margin:0 auto}
+  header{display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem}
+  .logo{width:2.75rem;height:2.75rem;border-radius:1rem;background:linear-gradient(135deg,#3b82f6,#22d3ee);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  h1{font-size:1.25rem;font-weight:800;margin:0;letter-spacing:-.02em}
+  .sub{font-size:.75rem;color:#94a3b8}
+  .card{background:#0f172a;border:1px solid #1e293b;border-radius:1.5rem;padding:1.25rem;margin-bottom:1rem}
+  .card h2{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;font-weight:600;margin:0 0 .75rem}
+  .status{display:flex;align-items:center;gap:.5rem;font-weight:600;font-size:.9375rem}
+  .dot{width:.625rem;height:.625rem;border-radius:999px;background:#475569;flex-shrink:0}
+  .dot.on{background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.9)}
+  .dot.busy{background:#fbbf24;animation:p 1s infinite}
+  @keyframes p{50%{opacity:.4}}
+  .row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.875rem}
+  button{font:inherit;cursor:pointer;border-radius:.875rem;padding:.75rem 1rem;font-size:.875rem;font-weight:700;border:1px solid #334155;background:#1e293b;color:#e2e8f0}
+  button:hover{background:#334155}
+  button:disabled{opacity:.35;cursor:default}
+  button.primary{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.25)}
+  button.big{flex:1;min-width:10rem;padding:1rem}
+  input{font:inherit;flex:1;min-width:8rem;background:#020617;border:1px solid #334155;border-radius:.875rem;padding:.75rem;color:#fff;font-weight:600;text-transform:uppercase;outline:none}
+  input:focus{border-color:#3b82f6}
+  input::placeholder{text-transform:none;color:#64748b;font-weight:500}
+  pre{margin:0;background:#020617;border:1px solid #1e293b;border-radius:1rem;padding:.75rem;font:12px/1.5 ui-monospace,Consolas,monospace;color:#cbd5e1;white-space:pre-wrap;word-break:break-all;max-height:22rem;overflow:auto}
+  .log .tx{color:#67e8f9}.log .rx{color:#e2e8f0}.log .err{color:#fca5a5}.log .info{color:#64748b}
+  table{width:100%;border-collapse:collapse;font:12px/1.4 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+  th{color:#64748b;font-weight:500;text-align:right;padding:.25rem .375rem;border-bottom:1px solid #1e293b}
+  td{text-align:right;padding:.25rem .375rem;border-bottom:1px solid #1e293b80;color:#e2e8f0}
+  th:first-child,td:first-child{text-align:left;color:#64748b}
+  .bytes-wrap{max-height:20rem;overflow:auto}
+  .hint{font-size:.8125rem;color:#94a3b8;line-height:1.5;margin:0}
+  .warn{background:#78350f33;border:1px solid #f59e0b4d;color:#fcd34d;border-radius:1rem;padding:.875rem;font-size:.8125rem;margin-bottom:1rem;display:none}
+  .tabs{display:flex;gap:4px;background:#020617;border:1px solid #1e293b;border-radius:14px;padding:4px;margin-bottom:.75rem}
+  .tabs button{flex:1;padding:.5rem;border:0;background:none;color:#94a3b8;border-radius:10px;font-size:13px}
+  .tabs button.on{background:#2563eb;color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <svg width="24" height="24" fill="none" stroke="#020617" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </div>
+    <div>
+      <h1>Nils OBD-Test</h1>
+      <div class="sub">Rohdaten vom Ioniq über den Vgate iCar Pro 2S</div>
+    </div>
+  </header>
+
+  <div class="warn" id="noBt">
+    Dieser Browser kann kein Web Bluetooth. Bitte die Seite in <b>Chrome auf dem Android-Handy</b> öffnen.
+  </div>
+
+  <!-- 1. Verbindung -->
+  <div class="card">
+    <h2>1 · Verbindung</h2>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Nicht verbunden</span></div>
+    <div class="row">
+      <button class="primary big" id="btnConnect">Verbinden</button>
+      <button id="btnDisconnect" disabled>Trennen</button>
+    </div>
+    <p class="hint" style="margin-top:.75rem">Auto auf „Ready“, Car Scanner und nRF Connect geschlossen. Im Auswahlfenster <b>IOS-Vlink</b> antippen.</p>
+  </div>
+
+  <!-- 2. Daten holen -->
+  <div class="card">
+    <h2>2 · Akkudaten holen</h2>
+    <div class="row" style="margin-top:0">
+      <button class="primary big" id="btnAll" disabled>Alles holen (2101 + 2105)</button>
+    </div>
+    <div class="row">
+      <button id="btn2101" disabled>Nur 2101</button>
+      <button id="btn2105" disabled>Nur 2105</button>
+    </div>
+    <div class="row">
+      <input id="cmd" placeholder="Eigener Befehl, z. B. ATRV" autocomplete="off" autocapitalize="characters">
+      <button id="btnSend" disabled>Senden</button>
+    </div>
+  </div>
+
+  <!-- 3. Ergebnis -->
+  <div class="card">
+    <h2>3 · Ergebnis</h2>
+    <div class="tabs">
+      <button class="on" data-tab="text">Für Claude</button>
+      <button data-tab="bytes">Bytes</button>
+      <button data-tab="log">Log</button>
+    </div>
+    <div id="tab-text">
+      <pre id="report">Noch keine Daten.</pre>
+      <div class="row">
+        <button class="primary big" id="btnShare">Teilen / Kopieren</button>
+      </div>
+      <p class="hint" style="margin-top:.75rem">Notiere dir dazu die Werte aus Car Scanner (SoC BMS, SoC Display, SoH, Spannung, Temperatur) – damit ordnen wir die Bytes zu.</p>
+    </div>
+    <div id="tab-bytes" style="display:none">
+      <div class="bytes-wrap" id="bytes"><p class="hint">Noch keine Daten.</p></div>
+    </div>
+    <div id="tab-log" style="display:none">
+      <pre class="log" id="log"></pre>
+    </div>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+// ---- Adapter-Kennungen (in nRF Connect ermittelt) ----
+const SVC  = 'e7810a71-73ae-499d-8c15-faa9aef0c3f2';
+const CHAR = 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f';
+
+const INIT = ['ATZ', 'ATE0', 'ATL0', 'ATS1', 'ATH0', 'ATSP6', 'ATSH7E4'];
+
+const $ = (id) => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+let device = null, chr = null;
+let rxBuf = '', rxWaiter = null;
+let queue = Promise.resolve();
+let initialized = false;
+const results = {};   // { '2101': {raw, bytes}, ... }
+
+// ---------- UI-Helfer ----------
+function log(cls, text) {
+  const el = $('log');
+  const t = new Date().toLocaleTimeString('de-DE');
+  const line = document.createElement('div');
+  line.className = cls;
+  line.textContent = `${t}  ${text}`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+function setStatus(state, text) {
+  $('dot').className = 'dot' + (state === 'on' ? ' on' : state === 'busy' ? ' busy' : '');
+  $('statusText').textContent = text;
+  const on = state === 'on';
+  ['btnAll', 'btn2101', 'btn2105', 'btnSend'].forEach((id) => ($(id).disabled = !on));
+  $('btnDisconnect').disabled = state === 'off';
+  $('btnConnect').disabled = state !== 'off';
+}
+const show = (s) => s.replace(/\r/g, '⏎').replace(/\n/g, '');
+
+// ---------- ELM327-Kommunikation ----------
+function onNotify(ev) {
+  rxBuf += dec.decode(ev.target.value);
+  if (rxBuf.includes('>') && rxWaiter) {
+    const w = rxWaiter; rxWaiter = null;
+    const text = rxBuf.slice(0, rxBuf.indexOf('>'));
+    rxBuf = rxBuf.slice(rxBuf.indexOf('>') + 1);
+    clearTimeout(w.timer);
+    w.resolve(text);
+  }
+}
+
+// Befehle laufen strikt nacheinander: Frage -> warten auf ">" -> nächste Frage
+function send(cmd, timeoutMs = 4000) {
+  const job = queue.then(() => new Promise(async (resolve, reject) => {
+    if (!chr) return reject(new Error('Nicht verbunden'));
+    rxBuf = '';
+    const timer = setTimeout(() => { rxWaiter = null; reject(new Error(`Keine Antwort auf ${cmd}`)); }, timeoutMs);
+    rxWaiter = { resolve, timer };
+    log('tx', '→ ' + cmd);
+    try {
+      const data = enc.encode(cmd + '\r');
+      for (let i = 0; i < data.length; i += 20) await chr.writeValue(data.slice(i, i + 20));
+    } catch (e) { clearTimeout(timer); rxWaiter = null; reject(e); }
+  }).then((txt) => { log('rx', '← ' + show(txt.trim())); return txt; }));
+  queue = job.catch(() => {});
+  return job;
+}
+
+async function initElm() {
+  for (const c of INIT) await send(c, c === 'ATZ' ? 6000 : 4000);
+  initialized = true;
+}
+
+// Antwort (ggf. mehrzeilig, ISO-TP) in eine Byte-Liste verwandeln
+function parseResponse(text) {
+  const lines = text.split(/[\r\n]+/).map((l) => l.trim()).filter(Boolean);
+  const bytes = [];
+  for (let line of lines) {
+    if (/^(SEARCHING|BUS INIT|OK)/i.test(line)) continue;
+    if (/NO DATA|ERROR|STOPPED|UNABLE|\?/i.test(line)) throw new Error('Adapter meldet: ' + line);
+    if (/^[0-9A-F]{3}$/i.test(line)) continue;           // Längenangabe bei Mehrfach-Antwort
+    line = line.replace(/^[0-9A-F]:\s*/i, '');          // Zeilennummer "0:", "1:" ...
+    (line.match(/[0-9A-F]{2}/gi) || []).forEach((h) => bytes.push(parseInt(h, 16)));
+  }
+  return bytes;
+}
+
+async function query(pid) {
+  if (!initialized) await initElm();
+  const raw = await send(pid, 6000);
+  const bytes = parseResponse(raw);
+  results[pid] = { raw: raw.trim(), bytes, at: new Date() };
+  render();
+  return bytes;
+}
+
+// ---------- Darstellung ----------
+const hex = (n) => n.toString(16).toUpperCase().padStart(2, '0');
+
+function render() {
+  const keys = Object.keys(results);
+  if (!keys.length) return;
+
+  let out = `Nils OBD-Test · ${new Date().toLocaleString('de-DE')}\n`;
+  out += `Adapter: Vgate iCar Pro 2S · Header 7E4 (BMS)\n`;
+  for (const k of keys) {
+    const r = results[k];
+    out += `\n=== ${k} (${r.bytes.length} Bytes) ===\n`;
+    for (let i = 0; i < r.bytes.length; i += 8) {
+      out += String(i).padStart(3, ' ') + ': ' + r.bytes.slice(i, i + 8).map(hex).join(' ') + '\n';
+    }
+  }
+  $('report').textContent = out;
+
+  let html = '';
+  for (const k of keys) {
+    const b = results[k].bytes;
+    html += `<h2 style="margin:.75rem 0 .5rem">${k}</h2><table><tr><th>Index</th><th>Hex</th><th>Dez</th><th>÷2</th></tr>`;
+    b.forEach((v, i) => { html += `<tr><td>${i}</td><td>${hex(v)}</td><td>${v}</td><td>${(v / 2).toFixed(1)}</td></tr>`; });
+    html += '</table>';
+  }
+  $('bytes').innerHTML = html;
+}
+
+// ---------- Verbindung ----------
+async function connect() {
+  try {
+    setStatus('busy', 'Suche Adapter…');
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'IOS-Vlink' }, { namePrefix: 'vLinker' }, { services: [SVC] }],
+      optionalServices: [SVC],
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      chr = null; initialized = false;
+      log('info', 'Verbindung getrennt');
+      setStatus('off', 'Nicht verbunden');
+    });
+    setStatus('busy', 'Verbinde mit ' + device.name + '…');
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    chr = await svc.getCharacteristic(CHAR);
+    chr.addEventListener('characteristicvaluechanged', onNotify);
+    await chr.startNotifications();
+    log('info', 'Verbunden mit ' + device.name);
+    setStatus('busy', 'Adapter wird vorbereitet…');
+    await initElm();
+    const id = await send('ATI');
+    setStatus('on', 'Verbunden · ' + id.trim());
+  } catch (e) {
+    log('err', '✕ ' + e.message);
+    if (chr) setStatus('on', 'Verbunden (Init-Fehler, siehe Log)');
+    else setStatus('off', e.name === 'NotFoundError' ? 'Abgebrochen' : 'Fehler: ' + e.message);
+  }
+}
+
+function disconnect() {
+  if (device && device.gatt.connected) device.gatt.disconnect();
+}
+
+async function run(fn) {
+  const btns = ['btnAll', 'btn2101', 'btn2105', 'btnSend'];
+  btns.forEach((id) => ($(id).disabled = true));
+  try { await fn(); }
+  catch (e) { log('err', '✕ ' + e.message); alert(e.message); }
+  finally { if (chr) btns.forEach((id) => ($(id).disabled = false)); }
+}
+
+// ---------- Events ----------
+$('btnConnect').onclick = connect;
+$('btnDisconnect').onclick = disconnect;
+$('btn2101').onclick = () => run(() => query('2101'));
+$('btn2105').onclick = () => run(() => query('2105'));
+$('btnAll').onclick = () => run(async () => {
+  const errs = [];
+  for (const pid of ['2101', '2105']) { try { await query(pid); } catch (e) { errs.push(pid + ': ' + e.message); log('err', '✕ ' + pid + ': ' + e.message); } }
+  switchTab('text');
+  if (errs.length) alert(errs.join('\n'));
+});
+$('btnSend').onclick = () => run(async () => {
+  const c = $('cmd').value.trim().toUpperCase();
+  if (!c) return;
+  if (/^AT/.test(c)) await send(c);
+  else await query(c);
+});
+$('cmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnSend').click(); });
+
+$('btnShare').onclick = async () => {
+  const text = $('report').textContent + '\n--- Log ---\n' + $('log').innerText;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Nils OBD-Daten', text });
+    else { await navigator.clipboard.writeText(text); alert('In die Zwischenablage kopiert.'); }
+  } catch (e) {
+    if (e.name !== 'AbortError') { await navigator.clipboard.writeText(text); alert('In die Zwischenablage kopiert.'); }
+  }
+};
+
+function switchTab(name) {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+  ['text', 'bytes', 'log'].forEach((t) => ($('tab-' + t).style.display = t === name ? '' : 'none'));
+}
+document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => switchTab(b.dataset.tab)));
+
+if (!('bluetooth' in navigator)) { $('noBt').style.display = 'block'; $('btnConnect').disabled = true; }
+setStatus('off', 'Nicht verbunden');
+</script>
+</body>
+</html>
