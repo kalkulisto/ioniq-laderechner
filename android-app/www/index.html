@@ -42,6 +42,23 @@
   .tabs{display:flex;gap:4px;background:#020617;border:1px solid #1e293b;border-radius:14px;padding:4px;margin-bottom:.75rem}
   .tabs button{flex:1;padding:.5rem;border:0;background:none;color:#94a3b8;border-radius:10px;font-size:13px}
   .tabs button.on{background:#2563eb;color:#fff}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
+  .tile{border:1px solid #1e293b;border-radius:1rem;padding:.75rem .875rem;background:#020617b3}
+  .tile .lbl{font-size:11px;color:#94a3b8;font-weight:500}
+  .tile .val{font-size:1.5rem;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:.125rem}
+  .tile .val small{font-size:.8125rem;font-weight:600;color:#cbd5e1;margin-left:.2rem}
+  .tile .sub{font-size:11px;color:#94a3b8;margin-top:.125rem;font-variant-numeric:tabular-nums}
+  .tile.hero{grid-column:1/-1;display:flex;align-items:center;gap:1rem}
+  .tile.hero .val{font-size:3rem}
+  .bar{flex:1;height:.75rem;background:#1e293b;border-radius:999px;overflow:hidden}
+  .bar>div{height:100%;background:linear-gradient(90deg,#3b82f6,#22d3ee);border-radius:999px;transition:width .4s}
+  .pos{color:#34d399!important}.neg{color:#fbbf24!important}
+  .stamp{font-size:11px;color:#64748b;text-align:right;margin-top:.625rem;font-variant-numeric:tabular-nums}
+  details.dbg>summary{cursor:pointer;list-style:none;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;font-weight:600}
+  details.dbg>summary::-webkit-details-marker{display:none}
+  details.dbg>summary::before{content:'▸ '}
+  details.dbg[open]>summary::before{content:'▾ '}
+  button.live-on{background:#065f46;border-color:#10b981;color:#d1fae5}
 </style>
 </head>
 <body>
@@ -53,7 +70,7 @@
     </div>
     <div>
       <h1>Nils OBD</h1>
-      <div class="sub">Android-App · Vgate iCar Pro 2S · v0.3</div>
+      <div class="sub">Android-App · Vgate iCar Pro 2S · v0.4</div>
     </div>
   </header>
 
@@ -69,46 +86,47 @@
       <button class="primary big" id="btnConnect">Verbinden</button>
       <button id="btnDisconnect" disabled>Trennen</button>
     </div>
-    <p class="hint" style="margin-top:.75rem">Auto auf „Ready“, Car Scanner, nRF Connect und Chrome-Testseite geschlossen. Ist der Adapter gekoppelt, verbindet die App direkt. Sonst im Auswahlfenster <b>IOS-Vlink</b> antippen.</p>
+    <p class="hint" style="margin-top:.75rem">Auto auf „Ready“. Car Scanner und nRF Connect müssen geschlossen sein.</p>
   </div>
 
-  <!-- 2. Daten holen -->
+  <!-- 2. Akku -->
   <div class="card">
-    <h2>2 · Akkudaten holen</h2>
-    <div class="row" style="margin-top:0">
-      <button class="primary big" id="btnAll" disabled>Alles holen (2101 + 2105)</button>
+    <h2>2 · Akku</h2>
+    <div class="row" style="margin-top:0;margin-bottom:.875rem">
+      <button class="primary big" id="btnLive" disabled>▶ Live starten</button>
+      <button id="btnAll" disabled>Einmal lesen</button>
     </div>
-    <div class="row">
-      <button id="btn2101" disabled>Nur 2101</button>
-      <button id="btn2105" disabled>Nur 2105</button>
-    </div>
-    <div class="row">
-      <input id="cmd" placeholder="Eigener Befehl, z. B. ATRV" autocomplete="off" autocapitalize="characters">
-      <button id="btnSend" disabled>Senden</button>
-    </div>
+    <div id="dash"><p class="hint">Verbinden und „Live starten“ tippen.</p></div>
   </div>
 
-  <!-- 3. Ergebnis -->
+  <!-- 3. Rohdaten -->
   <div class="card">
-    <h2>3 · Ergebnis</h2>
-    <div class="tabs">
-      <button class="on" data-tab="text">Für Claude</button>
-      <button data-tab="bytes">Bytes</button>
-      <button data-tab="log">Log</button>
-    </div>
-    <div id="tab-text">
-      <pre id="report">Noch keine Daten.</pre>
+    <details class="dbg" id="dbg">
+      <summary>Rohdaten &amp; Log</summary>
       <div class="row">
-        <button class="primary big" id="btnShare">Kopieren</button>
+        <button id="btn2101" disabled>Nur 2101</button>
+        <button id="btn2105" disabled>Nur 2105</button>
       </div>
-      <p class="hint" style="margin-top:.75rem">Notiere dir dazu die Werte aus Car Scanner (SoC BMS, SoC Display, SoH, Spannung, Temperatur) – damit ordnen wir die Bytes zu.</p>
-    </div>
-    <div id="tab-bytes" style="display:none">
-      <div class="bytes-wrap" id="bytes"><p class="hint">Noch keine Daten.</p></div>
-    </div>
-    <div id="tab-log" style="display:none">
-      <pre class="log" id="log"></pre>
-    </div>
+      <div class="row">
+        <input id="cmd" placeholder="Eigener Befehl, z. B. ATRV" autocomplete="off" autocapitalize="characters">
+        <button id="btnSend" disabled>Senden</button>
+      </div>
+      <div class="tabs" style="margin-top:.875rem">
+        <button class="on" data-tab="text">Für Claude</button>
+        <button data-tab="bytes">Bytes</button>
+        <button data-tab="log">Log</button>
+      </div>
+      <div id="tab-text">
+        <pre id="report">Noch keine Daten.</pre>
+        <div class="row"><button class="primary big" id="btnShare">Kopieren</button></div>
+      </div>
+      <div id="tab-bytes" style="display:none">
+        <div class="bytes-wrap" id="bytes"><p class="hint">Noch keine Daten.</p></div>
+      </div>
+      <div id="tab-log" style="display:none">
+        <pre class="log" id="log"></pre>
+      </div>
+    </details>
   </div>
 
 </div>
@@ -152,7 +170,8 @@ function setStatus(state, text) {
   $('dot').className = 'dot' + (state === 'on' ? ' on' : state === 'busy' ? ' busy' : '');
   $('statusText').textContent = text;
   const on = state === 'on';
-  ['btnAll', 'btn2101', 'btn2105', 'btnSend'].forEach((id) => ($(id).disabled = !on));
+  ['btnAll', 'btn2101', 'btn2105', 'btnSend', 'btnLive'].forEach((id) => ($(id).disabled = !on));
+  if (!on) stopLive();
   $('btnDisconnect').disabled = state === 'off';
   $('btnConnect').disabled = state !== 'off';
 }
@@ -221,11 +240,93 @@ async function query(pid) {
 // ---------- Darstellung ----------
 const hex = (n) => n.toString(16).toUpperCase().padStart(2, '0');
 
+// ---------- Dekodierung (Ioniq Elektro vFL, BMS 7E4; mit Car Scanner abgeglichen) ----------
+const u16 = (b, i) => (b[i] << 8) | b[i + 1];
+const s16 = (b, i) => { const v = u16(b, i); return v > 32767 ? v - 65536 : v; };
+const u32 = (b, i) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+
+function decode2101(b) {
+  if (b.length < 61 || b[0] !== 0x61 || b[1] !== 0x01) throw new Error('2101: unerwartete Antwort');
+  const volt = u16(b, 14) / 10, amp = s16(b, 12) / 10;
+  const temps = b.slice(16, 22).map((t) => (t > 127 ? t - 256 : t));
+  return {
+    socBms: b[6] / 2,
+    maxCharge: u16(b, 7) / 100, maxDischarge: u16(b, 9) / 100,
+    amp, volt, power: (volt * amp) / 1000,           // + = Entladen (Fahren), − = Laden
+    tMin: Math.min(...temps), tMax: Math.max(...temps), tAvg: temps.reduce((x, y) => x + y, 0) / temps.length,
+    cellMax: b[25] / 50, cellMaxNo: b[26], cellMin: b[27] / 50, cellMinNo: b[28],
+    aux: b[31] / 10,
+    ahCharged: u32(b, 32) / 10, ahDischarged: u32(b, 36) / 10,
+    kwhCharged: u32(b, 40) / 10, kwhDischarged: u32(b, 44) / 10,
+    hours: u32(b, 48) / 3600,
+    iso: u16(b, 59),
+  };
+}
+function decode2105(b) {
+  if (b.length < 34 || b[0] !== 0x61 || b[1] !== 0x05) throw new Error('2105: unerwartete Antwort');
+  return { soh: u16(b, 27) / 10, sohWorstCell: b[29], socDisplay: b[33] / 2 };
+}
+
+const nf = (v, d = 1) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+let D = {};   // zuletzt dekodierte Werte
+
+function renderDash() {
+  if (!D.d1 && !D.d5) return;
+  const a = D.d1 || {}, c = D.d5 || {};
+  const tile = (lbl, val, unit, sub = '', cls = '') =>
+    `<div class="tile"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}<small>${unit}</small></div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+  let h = '<div class="tiles">';
+  if (c.socDisplay != null) {
+    h += `<div class="tile hero"><div><div class="lbl">Ladestand (Anzeige)</div><div class="val">${nf(c.socDisplay)}<small>%</small></div>
+          <div class="sub">BMS: ${a.socBms != null ? nf(a.socBms) + ' %' : '–'}</div></div>
+          <div class="bar"><div style="width:${Math.min(100, c.socDisplay)}%"></div></div></div>`;
+  }
+  if (a.volt != null) {
+    const p = a.power, charging = p < -0.05;
+    h += tile(charging ? 'Ladeleistung' : 'Leistung', nf(Math.abs(p), 2), 'kW', charging ? 'lädt' : (p > 0.05 ? 'Verbrauch' : 'Stand'), charging ? 'pos' : '');
+    h += tile('Akku-Gesundheit', c.soh != null ? nf(c.soh) : '–', '%', c.sohWorstCell ? `schwächste Zelle Nr. ${c.sohWorstCell}` : '');
+    h += tile('Akkutemperatur', nf(a.tAvg), '°C', `${a.tMin} … ${a.tMax} °C`);
+    h += tile('Spannung', nf(a.volt), 'V', `Strom ${nf(a.amp)} A`);
+    const delta = Math.round((a.cellMax - a.cellMin) * 1000);
+    h += tile('Zellen', nf(a.cellMax, 2), 'V', `min ${nf(a.cellMin, 2)} V · Δ ${delta} mV`, delta > 40 ? 'neg' : '');
+    h += tile('12-V-Batterie', nf(a.aux), 'V', '');
+    h += tile('Max. Laden', nf(a.maxCharge), 'kW', `Max. Entladen ${nf(a.maxDischarge)} kW`);
+    h += tile('Isolation', a.iso, 'kΩ', a.iso >= 1000 ? 'bestens' : '');
+    h += '</div><h2 style="margin:1rem 0 .625rem">Lebenszeit</h2><div class="tiles">';
+    h += tile('Geladen', nf(a.kwhCharged, 0), 'kWh', `${nf(a.ahCharged, 0)} Ah`);
+    h += tile('Entladen', nf(a.kwhDischarged, 0), 'kWh', `${nf(a.ahDischarged, 0)} Ah`);
+    h += tile('Vollzyklen', nf(a.kwhCharged / 28, 0), '', 'geladen ÷ 28 kWh');
+    h += tile('Betriebszeit', nf(a.hours, 0), 'h', '');
+  }
+  h += '</div>';
+  h += `<div class="stamp">Stand: ${new Date().toLocaleTimeString('de-DE')}${live ? ' · live' : ''}</div>`;
+  $('dash').innerHTML = h;
+}
+
+// ---------- Live-Modus ----------
+let live = false;
+async function liveLoop() {
+  while (live && chr) {
+    try { await readAll(); } catch (e) { log('err', '✕ ' + e.message); }
+    await sleep(2000);
+  }
+}
+function startLive() { live = true; $('btnLive').textContent = '■ Live stoppen'; $('btnLive').classList.add('live-on'); liveLoop(); }
+function stopLive() { live = false; const b = $('btnLive'); if (b) { b.textContent = '▶ Live starten'; b.classList.remove('live-on'); } }
+
+async function readAll() {
+  const b1 = await query('2101');
+  try { D.d1 = decode2101(b1); } catch (e) { log('err', '✕ ' + e.message); }
+  const b5 = await query('2105');
+  try { D.d5 = decode2105(b5); } catch (e) { log('err', '✕ ' + e.message); }
+  renderDash();
+}
+
 function render() {
   const keys = Object.keys(results);
   if (!keys.length) return;
 
-  let out = `Nils OBD v0.3 · ${new Date().toLocaleString('de-DE')}\n`;
+  let out = `Nils OBD v0.4 · ${new Date().toLocaleString('de-DE')}\n`;
   out += `Adapter: Vgate iCar Pro 2S · Header 7E4 (BMS)\n`;
   for (const k of keys) {
     const r = results[k];
@@ -351,12 +452,8 @@ $('btnConnect').onclick = connect;
 $('btnDisconnect').onclick = disconnect;
 $('btn2101').onclick = () => run(() => query('2101'));
 $('btn2105').onclick = () => run(() => query('2105'));
-$('btnAll').onclick = () => run(async () => {
-  const errs = [];
-  for (const pid of ['2101', '2105']) { try { await query(pid); } catch (e) { errs.push(pid + ': ' + e.message); log('err', '✕ ' + pid + ': ' + e.message); } }
-  switchTab('text');
-  if (errs.length) alert(errs.join('\n'));
-});
+$('btnAll').onclick = () => run(readAll);
+$('btnLive').onclick = () => (live ? stopLive() : startLive());
 $('btnSend').onclick = () => run(async () => {
   const c = $('cmd').value.trim().toUpperCase();
   if (!c) return;
