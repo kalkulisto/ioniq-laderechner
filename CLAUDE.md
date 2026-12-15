@@ -1,0 +1,15 @@
+# Hinweise für Änderungen an der Nils-App
+
+- **Doku pflegen:** Jede Änderung an Funktionen, Bedienung, OBD-Dekodierung oder Build in
+  `README.md` nachziehen – Anleitung (Abschnitte 1–12), Technik (13–17) und eine Zeile im
+  **Änderungsverlauf**. „Stand“-Datum oben aktualisieren. Ideen, die umgesetzt wurden, aus
+  „Ideen & offene Punkte“ entfernen.
+- Sprache: Deutsch, für den Nutzer Andreas geschrieben (Anleitung einfach, Technik präzise).
+- Web-Dateien geändert (`index.html`, `layout.*`, `obd.*`, `qrcode.js`) → Cache-Version in `sw.js` erhöhen.
+- Neue Web-Datei → in `sw.js` (ASSETS), `android-app/package.json` (`assemble`) und
+  `.github/workflows/android-app.yml` (`paths`) eintragen.
+- Kern-Logik in `index.html` möglichst nicht umbauen; Erweiterungen als eigene Module
+  (Muster: `layout.js`, `obd.js`) und über vorhandene Felder/Buttons ankoppeln.
+- Vor dem Push im Browser mit simuliertem BleClient testen (Mock für `ble-bundle.js`,
+  `window.Capacitor = { isNativePlatform: () => true }`); nach dem Push den Workflow
+  „Android-App bauen“ abwarten.

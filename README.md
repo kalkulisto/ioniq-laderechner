@@ -1,115 +1,212 @@
-# Nils – Lademonitor für den Hyundai Ioniq Elektro (vFL, 28 kWh)
+# Nils – Lade- und Akku-App für den Hyundai Ioniq Elektro (vFL, 28 kWh)
 
-Web-App (PWA) zum Schätzen von Ladestand und Ladeende, mit Ladebuch, Statistik,
-Google-Tabelle und Push-Benachrichtigung.
+Android-App (und Web-App) rund ums Laden von „Nils“: Ladestand und Ladeende berechnen,
+**echte Akkuwerte live aus dem Auto** über einen OBD-Adapter, **Ladungen automatisch
+erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Benachrichtigung.
 
-**App:** https://kalkulisto.github.io/ioniq-laderechner/
+| | |
+|---|---|
+| **Android-App (empfohlen)** | https://github.com/kalkulisto/ioniq-laderechner/releases/download/nils-obd-latest/nils-obd.apk |
+| **Web-App (ohne Akkuwerte)** | https://kalkulisto.github.io/ioniq-laderechner/ |
+| **OBD-Adapter** | Vgate iCar Pro 2S (Bluetooth LE, ELM327 v2.3) |
+
+**Stand:** 15.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
 ---
 
 ## Inhalt
 
-1. [Funktionen](#funktionen)
-2. [Auf dem Handy installieren](#auf-dem-handy-installieren)
-3. [Bedienung](#bedienung)
-4. [Ladebuch](#ladebuch)
-5. [Google-Tabelle verbinden](#google-tabelle-verbinden)
-6. [Benachrichtigung aufs Handy (ntfy)](#benachrichtigung-aufs-handy-ntfy)
-7. [Neues Handy / weiteres Gerät](#neues-handy--weiteres-gerät)
-8. [Wo liegen welche Daten?](#wo-liegen-welche-daten)
-9. [Hilfe bei Problemen](#hilfe-bei-problemen)
-10. [Technik & Dateien](#technik--dateien)
+**Anleitung**
+1. [Überblick](#überblick)
+2. [Installation](#installation)
+3. [Ersteinrichtung](#ersteinrichtung)
+4. [Die drei Reiter](#die-drei-reiter)
+5. [So lädst du – Alltag](#so-lädst-du--alltag)
+6. [Akkuwerte verstehen](#akkuwerte-verstehen)
+7. [Ladebuch](#ladebuch)
+8. [Google-Tabelle](#google-tabelle)
+9. [Benachrichtigung aufs Handy (ntfy)](#benachrichtigung-aufs-handy-ntfy)
+10. [Neues Handy](#neues-handy)
+11. [Wo liegen welche Daten?](#wo-liegen-welche-daten)
+12. [Hilfe bei Problemen](#hilfe-bei-problemen)
+
+**Technik**
+
+13. [Dateien & Aufbau](#dateien--aufbau)
+14. [Android-App bauen](#android-app-bauen)
+15. [OBD: Adapter, Befehle, Dekodierung](#obd-adapter-befehle-dekodierung)
+16. [Lade-Erkennung & Kilometerstand](#lade-erkennung--kilometerstand)
+17. [Ideen & offene Punkte](#ideen--offene-punkte)
+18. [Änderungsverlauf](#änderungsverlauf)
 
 ---
 
-## Funktionen
+## Überblick
 
-- **AC-Laden:** Ladestand und Fertig-Zeit aus Startzeit, Start-Ladestand und Ladeleistung.
-  Schnellauswahl 2,3 kW (Zuhaus), 3,2 · 3,5 · 4,6 · 6,6 kW.
-- **DC-Laden:** Rechnung entlang der gemessenen Ladekurve des Ioniq 28 kWh
-  (Fastned-Messung) für **50-kW-Säule** und **HPC (≥ 75 kW)**, mit Diagramm.
-  DC-Laden endet beim Ioniq bei ca. **94 %**.
-- **Ziel-Ladestand:** 80 · 90 · 94 · 100 %.
-- **Ladevorgang stoppen:** friert die Rechnung ein und öffnet direkt das Ladebuch-Formular.
-- **Ladebuch** mit Kilometerstand, Verbrauch (kWh/100 km), Kosten (€/100 km),
-  Monatsübersicht und Jahresstatistik nach Zuhause / Arbeit / Schnelllader.
-- **Google-Tabelle** als Ablage und Backup (optional).
-- **Push-Benachrichtigung** bei 70 / 80 / 90 % oder am Ziel – auch bei geschlossener App (optional).
-- Läuft **offline**, nachdem die App einmal mit Internet geöffnet wurde.
+| Funktion | Android-App | Web-App |
+|---|---|---|
+| Laderechner AC/DC mit Fertig-Zeit | ✅ | ✅ |
+| Ladebuch, Statistik, Verbrauch | ✅ | ✅ |
+| Google-Tabelle, ntfy-Benachrichtigung | ✅ | ✅ |
+| **Akkuwerte live** (SoC, SoH, Leistung, Temperatur, Zellen …) | ✅ | – |
+| **Ladung automatisch erkennen** → Ladebuch | ✅ | – |
+| **Kilometerstand** automatisch | ✅ | – |
 
-## Auf dem Handy installieren
+Die Web-App kann den Adapter nicht nutzen: Chrome (Web Bluetooth) bekommt den
+Antwortkanal des Vgate nicht eingeschaltet. Deshalb gibt es die Android-App,
+die Bluetooth über Android selbst steuert.
 
-1. Die App-Adresse in **Chrome** öffnen.
-2. Menü **⋮ → „App installieren“** bzw. „Zum Startbildschirm hinzufügen“.
-3. „Ioniq Laden“ erscheint mit Blitz-Icon auf dem Startbildschirm.
+## Installation
 
-Updates kommen automatisch: einfach die App mit Internetverbindung öffnen.
-Zeigt sie noch die alte Version, App schließen und erneut öffnen.
+**Android-App**
 
-## Bedienung
+1. Den APK-Link oben in Chrome auf dem Handy öffnen → „Trotzdem herunterladen“.
+2. Datei öffnen. Android fragt einmalig, ob Chrome Apps installieren darf → **Zulassen**.
+3. **Installieren.** Meldet sich Play Protect: „Weitere Details → Trotzdem installieren“.
+4. Beim ersten Verbinden die Berechtigungen **Geräte in der Nähe** und **Standort** erlauben.
 
-| Eingabe | Hinweis |
+**Updates:** Dieselbe APK-Adresse liefert immer die neueste Version. Einfach herunterladen
+und **über die bestehende App installieren** – Daten bleiben erhalten.
+
+**Web-App:** Adresse in Chrome öffnen → ⋮ → „App installieren“. Nur nötig, wenn du die App
+auch am PC/Tablet nutzen willst.
+
+## Ersteinrichtung
+
+1. **Adapter** in die OBD-Buchse stecken (Fahrerseite unten links, unter dem Lenkrad).
+   Er bleibt dauerhaft stecken – siehe [Hilfe](#hilfe-bei-problemen) zum Abziehen.
+2. **Auto auf „Ready“**, Nils öffnen → Reiter **🔋 Akku** → **Verbinden**.
+   Car Scanner und nRF Connect müssen geschlossen sein (der Adapter erlaubt nur **eine** Verbindung).
+   Ab dann verbindet die App **beim Öffnen automatisch**.
+3. **Kilometerstand abgleichen:** Akku → „Lebenszeit & Kilometer“ → Kachel
+   **Kilometerstand** antippen → Tachostand eingeben. Erst danach trägt die App km automatisch ein.
+4. **Ladebuch übernehmen:** Ladebuch → Google-Sheet-Verbindung → URL + Token eintragen →
+   **Speichern & testen** → **Aus Sheet laden**.
+5. Optional **ntfy** einrichten (siehe unten).
+
+## Die drei Reiter
+
+### ⚡ Laden (Startseite)
+
+- **Auto-Karte** (nur App): echter Ladestand, „lädt x kW“ bzw. Leistung, Akkutemperatur, SoH,
+  Alter der Daten. Darunter:
+  - **„Laderechner: Start xx % ab jetzt“** – übernimmt den echten Ladestand als Start und
+    setzt den Ladestart auf jetzt.
+  - **🔌 Ladung läuft seit xx % · +x kWh im Akku** während des Ladens.
+  - Blauer Kasten **„Ladung erkannt“** nach dem Laden → **Ins Ladebuch** / **Verwerfen**.
+- **Geschätzter Ladestand** – Prognose aus Startzeit, Start-% und Ladeleistung, mit Fertig-Zeit.
+- **Ladedaten anpassen** – AC/DC, Ladestart, Ladeleistung, Start-%, Ziel, Feineinstellung, ntfy.
+
+Ein **blauer Punkt** am Reiter zeigt eine erkannte, noch nicht eingetragene Ladung.
+
+### 🔋 Akku (nur App)
+
+Verbinden / ▶ Live / Trennen, Kacheln mit allen Akkuwerten, zuklappbar
+**„Lebenszeit & Kilometer“** und **„Rohdaten & Log“** (Hex-Antworten, Log, eigene Befehle, Kopieren).
+**Live** liest etwa alle 3 Sekunden neu.
+
+### 📒 Ladebuch
+
+Formular, Statistik, Monatsübersicht, Verbrauch, Liste, CSV, Google-Sheet-Verbindung.
+
+## So lädst du – Alltag
+
+### Zuhause / Arbeit (AC)
+
+1. **Kabel einstecken, Nils öffnen** – die App verbindet sich und merkt sich den Stand vor dem Laden.
+2. Optional **„Laderechner: Start xx % ab jetzt“** – für Fertig-Zeit und ntfy-Nachricht.
+3. App schließen, Auto darf aus sein. Laden läuft.
+4. **Nach dem Laden – vor dem Losfahren – Nils öffnen.** Kommen keine Werte, Auto kurz auf „Ready“
+   (der Akku schläft nach dem Abziehen).
+5. Blauer Kasten **„Ladung erkannt“** → **Ins Ladebuch** → Datum, Start-/Ende-%, Dauer und km
+   sind ausgefüllt, Notiz enthält „Akku +x kWh (OBD)“ → **kWh von der Wallbox** eintragen → **Speichern**.
+
+### Schnelllader (DC 50 / HPC)
+
+1. **Bei Ankunft, vor dem Anstecken, Nils öffnen** (Schnappschuss nach der Fahrt).
+2. Laden.
+3. **Nach dem Laden vor dem Losfahren Nils öffnen** → Vorschlag erscheint.
+4. Die App stellt bei hoher Leistung automatisch **DC 50** ein – an HPC-Säulen auf **DC HPC** umstellen.
+5. Säulen-kWh kennst du oft erst später: Der Vorschlag **bleibt stehen**, auch wenn du weiterfährst –
+   abends in Ruhe eintragen.
+
+### Wichtig zu wissen
+
+| Situation | Ergebnis |
 |---|---|
-| **AC / DC** | Umschalter oben bei „Ladedaten anpassen“. |
-| **Ladestart (Uhrzeit)** | „Jetzt setzen“ bzw. „Neuer Ladevorgang“ setzt die aktuelle Uhrzeit. Liegt die Zeit nach „jetzt“, rechnet die App mit gestern (Laden über Mitternacht). |
-| **Ladeleistung (AC)** | Bewährt: **3,2 kW** (Wallbox zuhause und Arbeit). |
-| **Ladesäule (DC)** | 50-kW-Säule oder HPC. |
-| **Start-Ladestand** | Per Zahlenfeld (bewusst kein Schieberegler). |
-| **Ziel-Ladestand** | 80 / 90 / 94 / 100 %. |
+| Vor und nach jeder Ladung kurz Nils geöffnet | ✅ jede Ladung einzeln erkannt |
+| Laden → Fahren → (Laden), App erst abends | ❌ kein Vorschlag (Laden und Rekuperation vermischt) → von Hand eintragen |
+| Zwei Ladungen ohne Fahrt dazwischen | ⚠️ ein Vorschlag mit beiden zusammen |
+| Auto zwischendurch länger auf „Ready“ | ⚠️ Dauer etwas zu lang (Wachzeit zählt mit) |
 
-**Feineinstellung** (einklappbar):
+**Tipp:** Eine Automatisierung (z. B. MacroDroid) kann Nils öffnen, sobald sich das Handy mit dem
+Auto-Bluetooth verbindet – dann entsteht der Schnappschuss nach jeder Ladung von selbst.
 
-- *Nutzbare Batteriekapazität* – Standard 28 kWh. Hier ließe sich später eine Akku-Alterung abbilden.
-- *Ladewirkungsgrad* – bewusst **100 %**. Die Ladeverluste stecken bereits in den
-  abgestimmten kW-Werten (gemessen: ca. 89 % kommen beim AC-Laden im Akku an).
-  Der Wert wirkt auch auf DC.
+**ABRP:** Ladestand dort bei Bedarf von Hand eintragen – die **große Zahl** (Anzeige-SoC), nicht den BMS-Wert.
+
+## Akkuwerte verstehen
+
+| Kachel | Bedeutung |
+|---|---|
+| **Ladestand** (groß) | Anzeige-SoC wie im Cockpit (nutzbarer Bereich) |
+| **BMS** (klein) | echter chemischer Ladestand der Zellen – meist ein paar % niedriger |
+| **Leistung / Ladeleistung** | Spannung × Strom. Grün „lädt“ beim Laden, sonst Verbrauch. Im Stand ca. 0,2 kW Grundlast |
+| **Akku-Gesundheit (SoH)** | vom Auto gemeldet. Hyundai hält eine Reserve zurück, daher lange 100 %. Dazu die Zelle mit der stärksten Alterung |
+| **Akkutemperatur** | Mittel und Spanne der Modultemperaturen |
+| **Spannung / Strom** | Akkuspannung (ca. 96 × Zellspannung), Strom (− = Laden) |
+| **Zellen** | höchste / niedrigste Zellspannung und Unterschied in mV. Unter ~20 mV = gut ausbalanciert; > 40 mV wird gelb |
+| **12-V-Batterie** | bei „Ready“ die **Ladespannung** (13,5–14,6 V normal), sagt nichts über den Zustand. Zustand: Ruhespannung mit `ATRV` bei ausgeschaltetem Auto (≥ 12,6 V gut, < 12,2 V schwach) |
+| **Max. Laden / Entladen** | was der Akku gerade an Leistung zulässt (sinkt bei Kälte und sehr vollem/leerem Akku) |
+| **Isolation** | Widerstand Hochvolt ↔ Karosserie. 1000 kΩ = Höchstwert = bestens. Deutlicher Abfall → Werkstatt |
+| **Geladen / Entladen** (Lebenszeit) | Summenzähler seit Auslieferung. „Geladen“ enthält Steckdose **und** Rekuperation |
+| **Vollzyklen** | Geladen ÷ 28 kWh |
+| **Betriebszeit** | Stunden, in denen der Akku wach war (Fahren, Laden, Ready) |
+| **Kilometerstand** | aus OBD, mit Tacho abgeglichen |
+
+**Ablesebeispiel (15.12.2026, 59.949 km):** 9.193 kWh geladen, 8.849 kWh entladen →
+Lebenszeit-Verbrauch ab Akku ≈ 14,8 kWh/100 km, Akku-Wirkungsgrad ≈ 96 %, ≈ 330 Vollzyklen.
+Erste gemessene AC-Ladung: Wallbox 1,4 kWh, im Akku 1,2 kWh → ≈ 14 % Ladeverlust (kurze Ladung, wenig aussagekräftig).
 
 ## Ladebuch
 
-- **„＋ Ladung eintragen“** – Formular ist mit der aktuellen Berechnung vorausgefüllt.
-  Am genauesten: **kWh von Wallbox/Säule** eintragen (das, was bezahlt wird).
-- **Art:** Zuhause (AC) · Arbeit (AC) · DC 50 · HPC.
-  Preise werden je Art gemerkt (Start: Zuhause 0,29 €, Arbeit 0,00 €, DC 0,54 €).
-- **Kilometerstand** (optional): ab zwei Ladungen mit km-Stand berechnet die App
-  pro Abschnitt den Verbrauch aus *Ende-% der letzten Ladung − Start-% dieser Ladung × 28 kWh*.
-  Die Strecke zählt zum Monat der späteren Ladung.
-- **Statistik** – Jahresansicht wie in der Tesla-App: Summen, Monatsbalken nach
-  Zuhause / Arbeit / Schnelllader, Monat antippen für Details, ‹ › für andere Jahre.
-- **Monatsübersicht** & **Verbrauch** – letzte 12 Monate plus Gesamt.
-- **Ladungen** – eingeklappte Liste, neueste zuerst; Löschen mit zweitem Tipp bestätigen.
-- **CSV exportieren / importieren** – Semikolon, Dezimalkomma (Excel-tauglich). Import überspringt Doppelte.
+- **„＋ Ladung eintragen“** – von Hand, vorausgefüllt aus dem Laderechner.
+- **„Ins Ladebuch“** (aus „Ladung erkannt“) – vorausgefüllt mit gemessenen Werten; **kWh selbst eintragen**
+  (Wallbox/Säule = was bezahlt wird). Die Akku-kWh stehen in der Notiz.
+- **Art:** Zuhause (AC) · Arbeit (AC) · DC 50 · HPC. Preise werden je Art gemerkt
+  (Zuhause 0,29 €, Arbeit 0,00 €, DC aus der letzten Ladung).
+- **Kilometerstand:** ab zwei Ladungen mit km berechnet die App den Verbrauch je Abschnitt
+  (*Ende-% der letzten Ladung − Start-% dieser Ladung × 28 kWh*).
+- **Statistik** (Jahr, Monate nach Zuhause/Arbeit/Schnelllader), **Monatsübersicht**, **Verbrauch**.
+- **Ladungen** – Liste, Löschen mit zweitem Tipp. **CSV** exportieren/importieren (Semikolon, Dezimalkomma).
 
-## Google-Tabelle verbinden
+## Google-Tabelle
 
-Die Tabelle „Nils Ladebuch“ hat die Blätter **Ladebuch** (Spalten ID · Datum · Art ·
-Start % · Ende % · kWh · €/kWh · Kosten € · Dauer · Notiz · km-Stand) und **Monate**.
+Tabelle „Nils Ladebuch“, Blätter **Ladebuch** (ID · Datum · Art · Start % · Ende % · kWh · €/kWh ·
+Kosten € · Dauer · Notiz · km-Stand) und **Monate**.
 
 **Einrichtung**
 
 1. Neue Google-Tabelle anlegen.
 2. **Erweiterungen → Apps Script**, Inhalt von [`google-sheet/Ladebuch.gs`](google-sheet/Ladebuch.gs) einfügen.
 3. `const TOKEN = '…'` auf ein eigenes Passwort setzen, speichern.
-4. Funktion **setup** einmal ausführen und Berechtigungen erlauben
-   („nicht überprüfte App“ → *Erweitert → Weiter zu …*).
+4. Funktion **setup** einmal ausführen, Berechtigungen erlauben („nicht überprüfte App“ → *Erweitert → Weiter zu …*).
 5. **Bereitstellen → Neue Bereitstellung → Web-App**, *Ausführen als: Ich*, *Zugriff: Jeder* → URL (`…/exec`) kopieren.
 6. In der App: Ladebuch → **Google-Sheet-Verbindung** → URL + Token → **Speichern & testen**.
 
-**Script aktualisieren** (wenn sich `Ladebuch.gs` ändert)
-
-1. Eigene `TOKEN`-Zeile sichern, Script ersetzen, TOKEN wieder einsetzen, speichern.
-2. **Bereitstellen → Bereitstellungen verwalten → Stift → Version: „Neue Version“ → Bereitstellen.**
-   *Nicht* „Neue Bereitstellung“ – sonst ändert sich die URL.
+**Script aktualisieren:** TOKEN-Zeile sichern, Script ersetzen, TOKEN wieder einsetzen, speichern →
+**Bereitstellen → Bereitstellungen verwalten → Stift → Version „Neue Version“** (nicht „Neue Bereitstellung“, sonst neue URL).
 
 **Abgleich**
 
 - Neue Ladungen und Löschungen gehen automatisch in die Tabelle.
-- Änderungen *in der Tabelle* holt die App über **„Aus Sheet laden“**.
-  Zahlen in der Tabelle mit **Komma** eingeben (23,3 – nicht 23.3).
-- **„Alle hochladen“** schickt alle lokalen Ladungen (Doppelte werden übersprungen).
-- **„Tabelle öffnen ↗“** neben „Ladung eintragen“ öffnet die Tabelle.
-- Die Spalte **ID** darf ausgeblendet, aber **nicht gelöscht** werden.
+- **Automatischer Abgleich:** 5 s nach dem Speichern, beim Öffnen der App und beim Zurückkehren
+  (max. 1×/min) prüft die App, ob Einträge der **letzten 14 Tage** in der Tabelle fehlen, und schickt sie nach.
+  Ältere, im Sheet bewusst gelöschte Zeilen kommen nicht zurück.
+- Änderungen *in der Tabelle* holt **„Aus Sheet laden“**. Zahlen mit **Komma** eingeben.
+- **„Alle hochladen“** schickt alles (Doppelte werden übersprungen).
+- Spalte **ID** darf ausgeblendet, aber **nicht gelöscht** werden.
 
-**Blatt „Monate“** (manuell eingerichtet, deutsche Formelschreibweise):
+**Blatt „Monate“** (deutsche Formelschreibweise):
 
 | Zelle | Formel |
 |---|---|
@@ -119,80 +216,179 @@ Start % · Ende % · kWh · €/kWh · Kosten € · Dauer · Notiz · km-Stand)
 | D2 | `=ARRAYFORMULA(WENN(A2:A="";;TEXT(SUMMEWENNS(Ladebuch!H2:H;Ladebuch!B2:B;">="&A2:A;Ladebuch!B2:B;"<="&MONATSENDE(A2:A;0));"0.00 €")))` |
 | E2 | `=ARRAYFORMULA(WENN(A2:A="";;TEXT(WENNFEHLER(SUMMEWENNS(Ladebuch!H2:H;Ladebuch!B2:B;">="&A2:A;Ladebuch!B2:B;"<="&MONATSENDE(A2:A;0))/SUMMEWENNS(Ladebuch!F2:F;Ladebuch!B2:B;">="&A2:A;Ladebuch!B2:B;"<="&MONATSENDE(A2:A;0))*100;0);"0.0")))` |
 
-Spalte A formatiert als `MMMM JJJJ`. Im TEXT()-Format immer **Punkt** als Dezimaltrenner verwenden.
+Spalte A als `MMMM JJJJ` formatieren. In TEXT()-Formaten **Punkt** als Dezimaltrenner.
 
 ## Benachrichtigung aufs Handy (ntfy)
 
-Die App plant beim Laden eine Nachricht beim kostenlosen Dienst **ntfy.sh** für den
-errechneten Zeitpunkt. ntfy stellt sie zu – auch wenn die Nils-App geschlossen ist.
+Die App plant beim Laden eine Nachricht bei **ntfy.sh** für den errechneten Zeitpunkt – kommt auch bei geschlossener App.
 
-**Einrichtung**
-
-1. App **ntfy** aus dem Play Store installieren.
-2. Nils-App → **„Benachrichtigung aufs Handy“** → Thema (`nils-…`) **kopieren**.
+1. App **ntfy** installieren.
+2. Nils → Laden → **„Benachrichtigung aufs Handy“** → Thema (`nils-…`) kopieren.
 3. In ntfy **„+“** → Thema einfügen → abonnieren.
-4. In der Nils-App Haken setzen, Stufe wählen (70 / 80 / 90 % / Ziel), **„Test-Nachricht senden“**.
+4. In Nils Haken setzen, Stufe wählen (70 / 80 / 90 % / Ziel), **Test-Nachricht senden**.
 
-**Verhalten**
+Die Nachricht beruht auf der **Prognose** des Laderechners. Neu geplant wird bei geänderter Leistung/Startzeit/Start-%;
+„Ladevorgang stoppen“ zieht sie zurück. Thema = Passwort. Für ntfy die Akku-Optimierung ausschalten.
+Kontrolle: `https://ntfy.sh/DEIN-THEMA/json?poll=1&scheduled=1`.
 
-- Neben der Überschrift steht z. B. *„geplant 21:07 Uhr (80 %)“*.
-- Ändern sich Leistung, Startzeit oder Ladestand, wird neu geplant;
-  **„Ladevorgang stoppen“** zieht die Nachricht zurück.
-- Die Nachricht beruht auf der **Prognose**, nicht auf Daten aus dem Auto.
-- Das Thema ist wie ein Passwort: Wer es kennt, kann mitlesen.
-- In Android für ntfy die **Akku-Optimierung ausschalten**, falls Nachrichten verspätet kommen.
+## Neues Handy
 
-**Kontrolle, ob eine Nachricht geplant ist** (Browser):
-`https://ntfy.sh/DEIN-THEMA/json?poll=1&scheduled=1` – startet ggf. einen Download (Textdatei mit einer Zeile je Nachricht).
+1. Altes Gerät: Ladebuch → Google-Sheet-Verbindung → **„QR-Code fürs Handy“**.
+2. Neues Handy: Nils installieren, QR-Code scannen, Link öffnen → **Übernehmen** (Google-Verbindung + ntfy-Thema).
+3. **Aus Sheet laden**, ntfy-Thema abonnieren.
+4. Akku → Verbinden, **Kilometerstand neu abgleichen**.
 
-## Neues Handy / weiteres Gerät
-
-Alle Eingaben, das Ladebuch und die Einstellungen liegen **nur im Speicher des Geräts**.
-Umzug in einem Schritt:
-
-1. Auf dem **alten Gerät** (oder PC): Ladebuch → Google-Sheet-Verbindung → **„QR-Code fürs Handy“**.
-2. Auf dem **neuen Handy** die Nils-App installieren, QR-Code mit der Kamera scannen, Link öffnen.
-3. **„Übernehmen“** tippen → überträgt **Google-Verbindung (URL + Token)** und **Benachrichtigungs-Thema** samt Einstellung.
-4. **„Aus Sheet laden“** – holt das komplette Ladebuch aus der Tabelle.
-5. ntfy-App installieren und dasselbe Thema abonnieren.
-
-Ohne Google-Tabelle: auf dem alten Gerät **CSV exportieren**, auf dem neuen **CSV importieren**.
-Ein neues ntfy-Thema geht auch – dann einfach das neue Thema in ntfy abonnieren.
+Ohne Tabelle: CSV exportieren / importieren.
 
 ## Wo liegen welche Daten?
 
-| Was | Wo | Synchron zwischen Geräten? |
+| Was | Wo | Hinweis |
 |---|---|---|
-| Laufender Ladevorgang, Eingaben | Gerät (localStorage) | nein |
-| Ladebuch | Gerät + Google-Tabelle | über die Tabelle („Aus Sheet laden“) |
+| Laderechner-Eingaben, laufende Ladung | Gerät | – |
+| Ladebuch | Gerät + Google-Tabelle | automatischer Abgleich |
 | Google-URL & Token, ntfy-Thema | Gerät | per QR-Code übertragbar |
+| Lade-Erkennung (Anker, offener Vorschlag) | Gerät (`nils-obd-anchor`, `nils-obd-pending`) | bleibt bei Updates erhalten |
+| km-Abgleich | Gerät (`nils-obd-odo`) | nach Neuinstallation neu abgleichen |
 | Geplante Benachrichtigung | ntfy.sh (max. 3 Tage) | – |
 
-Browserdaten löschen oder App deinstallieren löscht die lokalen Daten.
-Die Google-Tabelle bzw. eine CSV ist das Backup.
+Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die lokalen Daten – die Tabelle ist das Backup.
 
 ## Hilfe bei Problemen
 
 | Problem | Lösung |
 |---|---|
-| Alte Version wird angezeigt | App mit Internet öffnen, schließen, erneut öffnen. |
-| Prognose zu schnell/langsam | Ladeleistung anpassen: kWh der Wallbox ÷ Ladedauer = reale kW. |
-| „Google-Sheet-Verbindung nicht eingerichtet“ am Handy | Verbindung ist pro Gerät – per QR-Code übertragen. |
-| Änderung in der Tabelle erscheint nicht | „Aus Sheet laden“ tippen. |
-| Neue Spalte in der Tabelle fehlt | „Speichern & testen“ tippen; sonst Script neu bereitstellen („Neue Version“). |
-| „#ERROR!“ im Blatt „Monate“ | Formeln aus der Tabelle oben einsetzen (deutsche Schreibweise, Semikolon). |
-| Benachrichtigung kommt nicht | Status „geplant … Uhr“ prüfen; Test-Nachricht senden; geplante Nachricht per Kontroll-Link prüfen; ntfy Akku-Optimierung aus. |
+| App findet den Adapter nicht | Car Scanner, nRF Connect, ABRP-OBD schließen (nur eine Verbindung möglich). Bluetooth aus/an. Adapter ab- und wieder anstecken |
+| „Verbunden – Auto auf ‚Ready‘ für Akkuwerte“ | Akku schläft (Auto aus, nicht am Laden) → Auto auf Ready, dann Akku → ▶ Live |
+| Blauer Ring am Adapter aus | normaler Schlafmodus (spart Strom); wacht auf, wenn die App verbindet |
+| Kein „Ladung erkannt“ | Zwischen den beiden Verbindungen wurde gefahren → von Hand eintragen. Oder: vor dem Laden war die App nicht verbunden |
+| Dauer im Vorschlag zu lang | Ready-Zeit zählt mit → Dauer mit Wallbox-App vergleichen |
+| km fehlt im Vorschlag | Kilometerstand noch nicht mit Tacho abgeglichen (⚠ an der Kachel) |
+| „App nicht installiert“ beim Update | alte App deinstallieren, neu installieren (Ladebuch danach „Aus Sheet laden“) |
+| Ladung fehlt in der Tabelle | App öffnen – der Abgleich schickt sie nach; sonst „Alle hochladen“ |
+| Adapter abziehen? | Im Alltag nein (Schlafstrom ≈ 3 mA). Bei Standzeiten ab 1–2 Wochen, schwacher 12-V-Batterie oder in der Werkstatt ja |
+| Alte Version (Web-App) | App mit Internet öffnen, schließen, erneut öffnen |
+| Prognose zu schnell/langsam | Ladeleistung anpassen: Wallbox-kWh ÷ Ladedauer = reale kW |
+| „#ERROR!“ im Blatt „Monate“ | Formeln oben einsetzen (deutsche Schreibweise, Semikolon) |
+| Benachrichtigung kommt nicht | Status „geplant … Uhr“ prüfen, Test-Nachricht, ntfy-Akku-Optimierung aus |
 
-## Technik & Dateien
+---
+
+## Dateien & Aufbau
 
 | Datei | Zweck |
 |---|---|
-| `index.html` | Die komplette App (HTML, CSS, JavaScript) |
-| `manifest.webmanifest`, `sw.js`, `icon-*.png` | PWA: Installation, Offline-Cache, Icons |
-| `qrcode.js` | QR-Code-Erzeugung (qrcode-generator, MIT) |
+| `index.html` | Kern-App: Laderechner, Ladebuch, Statistik, Google-Sync, ntfy (HTML/CSS/JS) |
+| `layout.js`, `layout.css` | Reiter-Layout: verteilt die Bereiche auf ⚡ Laden · 🔋 Akku · 📒 Ladebuch, ohne die Kern-Logik zu ändern |
+| `obd.js`, `obd.css` | Akku-Bereich: BLE/ELM327, Dekodierung, Dashboard, Live, Lade-Erkennung, Kilometer, Auto-Karte. Nur in der App aktiv (`Capacitor.isNativePlatform()`) |
+| `manifest.webmanifest`, `sw.js`, `icon-*.png` | Web-App: Installation, Offline-Cache, Icons |
+| `qrcode.js` | QR-Code (qrcode-generator, MIT) |
 | `google-sheet/Ladebuch.gs` | Apps Script für die Google-Tabelle |
+| `obd-test.html` | Web-Bluetooth-Testseite (funktioniert mit diesem Adapter nicht zuverlässig, nur Referenz) |
+| `android-app/` | Capacitor-Hülle der Android-App (siehe unten) |
+| `.github/workflows/android-app.yml` | baut die APK bei jedem Push |
 
-Gehostet über **GitHub Pages** aus dem Branch `main`. Nach Änderungen an `index.html`
-die Cache-Version in `sw.js` (`ioniq-laden-vNN`) erhöhen, damit Geräte die neue Version laden.
+Die Web-App läuft über **GitHub Pages** (Branch `main`). Nach Änderungen an Web-Dateien die
+Cache-Version in `sw.js` (`ioniq-laden-vNN`) erhöhen.
 
-DC-Ladekurve: Fastned-Messung für den Hyundai Ioniq Electric (30,5 kWh brutto / 28 kWh netto).
+Kommunikation zwischen den Modulen: `obd.js` sendet nach jedem Lesen das Event `nils-obd`;
+`layout.js` stellt `window.NilsTabs.show(id)` und `.badge(id, an)` bereit; die Übernahme in Laderechner
+und Ladebuch erfolgt über die vorhandenen Felder/Buttons (`startSocInput`, `btnSetNow`, `lbNewBtn`, `lb*`).
+
+## Android-App bauen
+
+- **Capacitor 8** + **@capacitor-community/bluetooth-le 8** (`android-app/package.json`).
+- `npm run build:www` kopiert `index.html`, `layout.*`, `obd.*`, `qrcode.js`, Manifest und Icons nach
+  `android-app/www/` und bündelt den BLE-Client (`src/ble.js` → `www/ble-bundle.js`, esbuild).
+- GitHub Action `android-app.yml` (bei Push auf `main` in `android-app/**` oder den Web-Dateien):
+  `npm ci` → `build:www` → `cap add android` → Icons (`@capacitor/assets`, Quelle `android-app/assets/`) →
+  `cap sync` → fester Signaturschlüssel + `versionCode = Build-Nummer` → `gradlew assembleDebug` →
+  Release **nils-obd-latest** (Asset `nils-obd.apk`) wird ersetzt.
+- `android-app/debug.keystore` ist ein reiner Debug-Schlüssel (Passwort `android`) – fest, damit Updates
+  über die alte Version installiert werden können. App-ID `de.kalkulisto.nilsobd`, Name „Nils“.
+- Statusleiste: Capacitor liefert `--safe-area-inset-*`, `obd.css` setzt dafür `body.is-app`.
+- Service Worker wird in der App nicht registriert.
+
+## OBD: Adapter, Befehle, Dekodierung
+
+**Adapter:** Vgate iCar Pro 2S, Name `IOS-Vlink`, ELM327 v2.3, Dual-Mode (klassisch + BLE).
+BLE-Kanäle (per nRF Connect ermittelt, die App probiert beide):
+
+| Service | Notify | Write |
+|---|---|---|
+| `0x18F0` | `0x2AF0` | `0x2AF1` |
+| `e7810a71-73ae-499d-8c15-faa9aef0c3f2` | `bef8d6c9-9c21-4c9e-b632-bd58c1009f9f` | dieselbe |
+
+Antwortende = `>`. Die App bevorzugt einen gekoppelten Adapter (`getBondedDevices`) und leert bei
+leerer Service-Liste den Android-GATT-Cache (`discoverServices`).
+
+**Init:** `ATZ` · `ATE0` · `ATL0` · `ATS1` · `ATH0` · `ATSP6` (CAN 11 bit / 500 kbit) · `ATSH7E4` (BMS).
+
+**2101 (BMS, 62 Bytes)** – Index ab `61 01` = 0; mit Car Scanner abgeglichen:
+
+| Byte | Wert | Umrechnung |
+|---|---|---|
+| 6 | SoC BMS | ÷ 2 % |
+| 7–8 / 9–10 | max. Lade-/Entladeleistung | ÷ 100 kW |
+| 12–13 | Strom (mit Vorzeichen, − = Laden) | ÷ 10 A |
+| 14–15 | Akkuspannung | ÷ 10 V |
+| 16–21 | Modultemperaturen | °C (signed) |
+| 25 / 26 | max. Zellspannung / Zellnr. | ÷ 50 V |
+| 27 / 28 | min. Zellspannung / Zellnr. | ÷ 50 V |
+| 31 | 12-V-Spannung | ÷ 10 V |
+| 32–35 / 36–39 | Lade-/Entlade-Ah gesamt | ÷ 10 Ah |
+| 40–43 / 44–47 | geladene/entladene kWh gesamt | ÷ 10 kWh |
+| 48–51 | Betriebszeit | Sekunden |
+| 59–60 | Isolationswiderstand | kΩ |
+
+**2105 (BMS, 48 Bytes):** 27–28 SoH ÷ 10 % · 29 Zelle mit stärkster Alterung · 30–31 min. Alterung ÷ 10 % ·
+32 deren Zellnr. · 33 SoC Anzeige ÷ 2 % · 11–17 weitere Modultemperaturen.
+
+**Kilometer:** `ATSH7DF` → `0131` (Strecke seit Fehlercode-Löschung, km = A·256 + B) → zurück `ATSH7E4`.
+Bei Nils identisch mit dem Tacho (59.949 km am 15.12.2026).
+
+**12 V in Ruhe:** `ATRV` (misst der Adapter selbst, geht auch bei ausgeschaltetem Auto).
+
+**Noch nicht genutzt, laut Community vorhanden:** 2102–2104 (alle 96 Zellspannungen),
+Klima/Innenraum (7B3), Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VMCU/MCU), Fehlercodes.
+
+## Lade-Erkennung & Kilometerstand
+
+- Nach jedem Lesen wird ein **Schnappschuss** gebildet: Anzeige-SoC, BMS-SoC, kWh geladen/entladen,
+  Betriebszeit, km (nur wenn abgeglichen).
+- **Anker** (`nils-obd-anchor`) = letzter Stand ohne Ladung. Beim nächsten Lesen:
+  - entladen > 0,5 kWh seit Anker → gefahren → neuer Anker (bei gleichzeitiger Ladung Hinweis im Log);
+  - geladen ≥ 0,5 kWh, nicht gefahren, **lädt nicht mehr** → **Vorschlag** (`nils-obd-pending`):
+    Start-/Ende-SoC, Akku-kWh, Dauer = Δ Betriebszeit, Datum = Ende − Dauer;
+  - lädt gerade → Anker bleibt, Anzeige „Ladung läuft“;
+  - nichts passiert → Anker auffrischen.
+- Ein Vorschlag bleibt bis Speichern/Verwerfen stehen; danach wird der aktuelle Stand zum Anker.
+- „Ins Ladebuch“: öffnet das normale Formular, setzt Datum, Start/Ende, Dauer, km, Notiz „Akku +x kWh (OBD)“,
+  kWh leer (Platzhalter „Wallbox-kWh“); Durchschnitt > 11 kW → Art „DC 50“.
+- **Kilometer** (`nils-obd-odo`): `{offset, last, calibrated}`. km = Rohwert + Versatz; fällt der Rohwert um
+  > 30.000 (Überlauf bei 65.535), wird der Versatz um 65.536 erhöht. Abgleich setzt Versatz = Tacho − Rohwert.
+
+## Ideen & offene Punkte
+
+- 12-V-Ruhespannung als eigene Kachel (automatisch, wenn das Auto aus ist)
+- Laderechner nutzt bei Verbindung den echten SoC statt der Schätzung
+- Akku-kWh als eigene Spalte im Sheet → Ladeverlust je Ladeart in der Statistik
+- Bordladegerät (AC-Seite) auslesen → Wallbox-kWh ohne Abtippen
+- Ehrlicher SoH aus Δ kWh ÷ Δ BMS-SoC über viele Ladungen
+- Zell-Übersicht (96 Zellen), Heizleistung/Winterverbrauch, Reifendruck, Fehlercodes
+- Sichtbarer Hinweis, wenn Laden und Fahren vermischt sind
+- Bildschirm wach halten im Live-Modus; Uhrzeit-Karte kompakter
+- Optional: MacroDroid-Anleitung (Nils bei Auto-Bluetooth öffnen), Android Auto
+
+## Änderungsverlauf
+
+| Datum | Änderung |
+|---|---|
+| 15.12.2026 | **Android-App** (Capacitor) mit nativem Bluetooth; APK-Build per GitHub Action |
+| 15.12.2026 | Akku-Bereich: Dekodierung 2101/2105, Dashboard, Live-Modus |
+| 15.12.2026 | Eine App: komplette Nils-Web-App in der Android-App, Icon & Name „Nils“, Statusleiste |
+| 15.12.2026 | Laderechner-Start aus dem echten SoC |
+| 15.12.2026 | **Lade-Erkennung** mit Vorschlag fürs Ladebuch, automatisches Verbinden beim Öffnen |
+| 15.12.2026 | **Kilometerstand** über OBD (0131) mit Tacho-Abgleich und Überlauf-Korrektur |
+| 15.12.2026 | **Reiter-Layout** Laden · Akku · Ladebuch, Auto-Karte im Laden-Reiter |
+| 15.12.2026 | **Automatischer Abgleich** Ladebuch ↔ Google-Tabelle |
+| bis 12/2026 | Web-App: Laderechner AC/DC, Ladebuch, Statistik, Google-Tabelle, ntfy, QR-Umzug |
