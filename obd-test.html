@@ -130,6 +130,7 @@ let device = null, chr = null;
 let rxBuf = '', rxWaiter = null;
 let queue = Promise.resolve();
 let initialized = false;
+let connecting = false;
 const results = {};   // { '2101': {raw, bytes}, ... }
 
 // ---------- UI-Helfer ----------
@@ -248,34 +249,37 @@ async function connect() {
     device.addEventListener('gattserverdisconnected', () => {
       chr = null; initialized = false;
       log('info', 'Verbindung getrennt');
-      setStatus('off', 'Nicht verbunden');
+      if (!connecting) setStatus('off', 'Nicht verbunden');
     });
-    let server = null;
-    for (let attempt = 1; attempt <= 3 && !server; attempt++) {
+    connecting = true;
+    const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Zeitüberschreitung: ' + what)), ms))]);
+    for (let attempt = 1; attempt <= 3 && !chr; attempt++) {
       setStatus('busy', `Verbinde mit ${device.name}… (Versuch ${attempt}/3)`);
-      log('info', `Verbindungsversuch ${attempt}`);
       try {
-        server = await Promise.race([
-          device.gatt.connect(),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('Zeitüberschreitung beim Verbinden')), 10000)),
-        ]);
+        log('info', `Versuch ${attempt}: Verbinden…`);
+        const server = await withTimeout(device.gatt.connect(), 10000, 'Verbinden');
+        log('info', 'Verbunden, suche Service…');
+        const svc = await withTimeout(server.getPrimaryService(SVC), 10000, 'Service suchen');
+        log('info', 'Service gefunden, öffne Kanal…');
+        const c = await withTimeout(svc.getCharacteristic(CHAR), 5000, 'Kanal öffnen');
+        c.addEventListener('characteristicvaluechanged', onNotify);
+        await withTimeout(c.startNotifications(), 5000, 'Benachrichtigungen');
+        chr = c;
       } catch (e) {
         log('err', '✕ ' + e.message);
         try { device.gatt.disconnect(); } catch (_) {}
-        if (attempt === 3) throw new Error('Adapter antwortet nicht. Ist eine andere App (Car Scanner, nRF Connect) noch verbunden?');
-        await new Promise((r) => setTimeout(r, 1500));
+        if (attempt === 3) throw new Error('Verbindung klappt nicht – siehe Log.');
+        await new Promise((r) => setTimeout(r, 2000));
       }
     }
-    const svc = await server.getPrimaryService(SVC);
-    chr = await svc.getCharacteristic(CHAR);
-    chr.addEventListener('characteristicvaluechanged', onNotify);
-    await chr.startNotifications();
+    connecting = false;
     log('info', 'Verbunden mit ' + device.name);
     setStatus('busy', 'Adapter wird vorbereitet…');
     await initElm();
     const id = await send('ATI');
     setStatus('on', 'Verbunden · ' + id.trim());
   } catch (e) {
+    connecting = false;
     log('err', '✕ ' + e.message);
     if (chr) setStatus('on', 'Verbunden (Init-Fehler, siehe Log)');
     else setStatus('off', e.name === 'NotFoundError' ? 'Abgebrochen' : 'Fehler: ' + e.message);
