@@ -1,6 +1,6 @@
 {
   "appId": "de.kalkulisto.nilsobd",
-  "appName": "Nils OBD",
+  "appName": "Nils",
   "webDir": "www",
   "plugins": {
     "BluetoothLe": {

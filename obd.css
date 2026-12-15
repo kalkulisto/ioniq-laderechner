@@ -1,0 +1,46 @@
+/* Nils – Akku-Bereich (OBD über Vgate iCar Pro 2S), nur in der Android-App sichtbar */
+
+/* In der App liefert Capacitor die Statusleisten-Höhe als CSS-Variable */
+body.is-app {
+  padding-top: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px));
+  padding-bottom: max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
+}
+
+.obd-card{background:#0f172a;border:1px solid #1e293b;border-radius:1.5rem;padding:1.25rem;box-shadow:0 20px 25px -5px rgb(0 0 0/.1);margin-bottom:1.5rem}
+.obd-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.875rem}
+.obd-head h2{font-size:1rem;font-weight:700;color:#fff;margin:0}
+.obd-status{display:flex;align-items:center;gap:.5rem;font-size:.8125rem;font-weight:600;color:#cbd5e1}
+.obd-dot{width:.5rem;height:.5rem;border-radius:999px;background:#475569;flex-shrink:0}
+.obd-dot.on{background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.9)}
+.obd-dot.busy{background:#fbbf24;animation:obdp 1s infinite}
+@keyframes obdp{50%{opacity:.4}}
+.obd-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.875rem}
+.obd-btn{flex:1;min-width:7rem;padding:.75rem 1rem;border-radius:.875rem;font-size:.875rem;font-weight:700;border:1px solid #334155;background:#1e293b;color:#e2e8f0;cursor:pointer}
+.obd-btn:disabled{opacity:.35;cursor:default}
+.obd-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.25)}
+.obd-btn.live{background:#065f46;border-color:#10b981;color:#d1fae5}
+.obd-btn.small{flex:0 0 auto;min-width:0;padding:.5rem .75rem;font-size:.8125rem}
+.obd-tiles{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
+.obd-tile{border:1px solid #1e293b;border-radius:1rem;padding:.75rem .875rem;background:#020617b3}
+.obd-tile .lbl{font-size:11px;color:#94a3b8;font-weight:500}
+.obd-tile .val{font-size:1.5rem;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:.125rem}
+.obd-tile .val small{font-size:.8125rem;font-weight:600;color:#cbd5e1;margin-left:.2rem}
+.obd-tile .sub{font-size:11px;color:#94a3b8;margin-top:.125rem;font-variant-numeric:tabular-nums}
+.obd-tile.hero{grid-column:1/-1;display:flex;align-items:center;gap:1rem}
+.obd-tile.hero .val{font-size:2.75rem}
+.obd-bar{flex:1;height:.75rem;background:#1e293b;border-radius:999px;overflow:hidden}
+.obd-bar>div{height:100%;background:linear-gradient(90deg,#3b82f6,#22d3ee);border-radius:999px;transition:width .4s}
+.obd-pos{color:#34d399!important}.obd-warn{color:#fbbf24!important}
+.obd-h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;font-weight:500;margin:1rem 0 .5rem}
+.obd-stamp{font-size:11px;color:#64748b;text-align:right;margin-top:.625rem;font-variant-numeric:tabular-nums}
+.obd-hint{font-size:.8125rem;color:#94a3b8;line-height:1.5;margin:0}
+.obd-take{margin-top:.75rem}
+details.obd-dbg{margin-top:1rem}
+details.obd-dbg>summary{cursor:pointer;list-style:none;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;font-weight:600}
+details.obd-dbg>summary::-webkit-details-marker{display:none}
+details.obd-dbg>summary::before{content:'▸ '}
+details.obd-dbg[open]>summary::before{content:'▾ '}
+.obd-input{flex:1;min-width:8rem;background:#020617;border:1px solid #334155;border-radius:.875rem;padding:.625rem .75rem;color:#fff;font-weight:600;text-transform:uppercase;outline:none;font-size:.875rem}
+.obd-input::placeholder{text-transform:none;color:#64748b;font-weight:500}
+.obd-pre{margin:.75rem 0 0;background:#020617;border:1px solid #1e293b;border-radius:1rem;padding:.75rem;font:11px/1.5 ui-monospace,Consolas,monospace;color:#cbd5e1;white-space:pre-wrap;word-break:break-all;max-height:18rem;overflow:auto}
+.obd-pre .tx{color:#67e8f9}.obd-pre .err{color:#fca5a5}.obd-pre .info{color:#64748b}
