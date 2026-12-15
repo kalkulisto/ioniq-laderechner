@@ -53,7 +53,7 @@
     </div>
     <div>
       <h1>Nils OBD</h1>
-      <div class="sub">Android-App · Vgate iCar Pro 2S · v0.2</div>
+      <div class="sub">Android-App · Vgate iCar Pro 2S · v0.3</div>
     </div>
   </header>
 
@@ -225,7 +225,7 @@ function render() {
   const keys = Object.keys(results);
   if (!keys.length) return;
 
-  let out = `Nils OBD v0.2 · ${new Date().toLocaleString('de-DE')}\n`;
+  let out = `Nils OBD v0.3 · ${new Date().toLocaleString('de-DE')}\n`;
   out += `Adapter: Vgate iCar Pro 2S · Header 7E4 (BMS)\n`;
   for (const k of keys) {
     const r = results[k];
@@ -288,8 +288,15 @@ async function connect() {
           const bonded = await BleClient.isBonded(device.deviceId);
           log('info', 'Gekoppelt: ' + (bonded ? 'ja' : 'nein'));
         } catch (_) {}
-        const services = await BleClient.getServices(device.deviceId);
-        log('info', 'Services: ' + services.map((x) => x.uuid.slice(0, 8)).join(', '));
+        let services = await BleClient.getServices(device.deviceId);
+        if (!services.length) {
+          // Android hat manchmal einen leeren Zwischenspeicher – Cache leeren und neu abfragen
+          log('info', 'Keine Services im Cache – frage neu ab…');
+          await sleep(500);
+          await BleClient.discoverServices(device.deviceId);
+          services = await BleClient.getServices(device.deviceId);
+        }
+        log('info', 'Services: ' + (services.map((x) => x.uuid.slice(0, 8)).join(', ') || 'keine'));
         for (const ch of CHANNELS) {
           if (!services.some((x) => x.uuid.toLowerCase() === ch.svc)) { log('info', `Kanal ${ch.name}: nicht vorhanden`); continue; }
           try {
