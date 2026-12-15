@@ -48,7 +48,8 @@
       <button type="button" class="obd-btn" id="obdLive" disabled>▶ Live</button>
       <button type="button" class="obd-btn small" id="obdDisconnect" disabled>Trennen</button>
     </div>
-    <div id="obdDash"><p class="obd-hint">Auto auf „Ready“, dann „Verbinden“. Car Scanner und nRF Connect müssen geschlossen sein.</p></div>
+    <div id="obdCharge"></div>
+    <div id="obdDash"><p class="obd-hint">Auto auf „Ready“, dann „Verbinden“. Car Scanner und nRF Connect müssen geschlossen sein. Ab dem ersten Mal verbindet die App beim Öffnen automatisch.</p></div>
     <details class="obd-dbg">
       <summary>Rohdaten &amp; Log</summary>
       <div class="obd-row" style="margin-top:.75rem">
@@ -172,6 +173,7 @@
     try { D.d5 = decode2105(await query('2105')); } catch (e) { log('err', '✕ ' + e.message); }
     D.at = new Date();
     renderDash();
+    trackCharge();
     document.dispatchEvent(new CustomEvent('nils-obd', { detail: { ...D } }));
   }
 
@@ -237,6 +239,109 @@
       for (let i = 0; i < raw[k].length; i += 8) out += String(i).padStart(3, ' ') + ': ' + raw[k].slice(i, i + 8).map(hex).join(' ') + '\n';
     }
     $('obdRaw').textContent = out || 'Noch keine Daten.';
+  }
+
+
+  // ---------- Ladung erkennen (fürs Ladebuch) ----------
+  // Idee: Bei jeder Verbindung merken wir uns einen „Anker“ (Zählerstände + SoC).
+  // Ist beim nächsten Lesen der Zähler „geladen“ gestiegen, ohne dass gefahren wurde
+  // (Zähler „entladen“ fast unverändert), war dazwischen eine Ladung.
+  // Die BMS-Betriebszeit läuft nur, wenn das Auto wach ist – Fahrt oder Laden –
+  // und liefert so die Ladedauer, auch wenn das Handy nicht dabei war.
+  const ANCHOR_KEY = 'nils-obd-anchor', PENDING_KEY = 'nils-obd-pending';
+  const MIN_CHARGE_KWH = 0.5, MAX_DRIVE_KWH = 0.5;
+  const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
+  const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+
+  function snapshot() {
+    if (!D.d1 || !D.d5) return null;
+    return { at: Date.now(), soc: D.d5.socDisplay, socBms: D.d1.socBms,
+             kc: D.d1.kwhCharged, kd: D.d1.kwhDischarged, h: D.d1.hours };
+  }
+
+  function trackCharge() {
+    const cur = snapshot();
+    if (!cur) return;
+    let anchor = load(ANCHOR_KEY);
+    if (load(PENDING_KEY)) { renderCharge(); return; }           // Vorschlag wartet noch
+    if (!anchor || cur.kc < anchor.kc || cur.kd < anchor.kd) { store(ANCHOR_KEY, cur); renderCharge(); return; }
+
+    const dC = cur.kc - anchor.kc, dD = cur.kd - anchor.kd;
+    const charging = D.d1.power < -0.3;
+    if (dD > MAX_DRIVE_KWH) {
+      // gefahren – falls vorher geladen wurde, lässt sich das nicht sauber trennen
+      if (dC >= MIN_CHARGE_KWH && cur.soc > anchor.soc + 2) log('info', 'Ladung + Fahrt seit letzter Verbindung – bitte von Hand eintragen');
+      store(ANCHOR_KEY, cur);
+    } else if (dC >= MIN_CHARGE_KWH && !charging) {
+      store(PENDING_KEY, { start: anchor, end: cur, kwh: dC, hours: Math.max(0, cur.h - anchor.h) });
+      log('info', `Ladung erkannt: +${nf(dC, 1)} kWh im Akku`);
+    } else if (!charging && dC < MIN_CHARGE_KWH) {
+      store(ANCHOR_KEY, cur);                                      // nichts passiert → Anker auffrischen
+    }
+    renderCharge();
+  }
+
+  const fmtDur = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; };
+
+  function renderCharge() {
+    const el = $('obdCharge');
+    const p = load(PENDING_KEY);
+    if (p) {
+      el.innerHTML = `
+        <div class="obd-tile" style="border-color:#2563eb;margin-bottom:.875rem">
+          <div class="lbl">Ladung erkannt</div>
+          <div class="val">${Math.round(p.start.soc)} → ${Math.round(p.end.soc)}<small>%</small></div>
+          <div class="sub">+${nf(p.kwh, 1)} kWh im Akku · Dauer ca. ${fmtDur(p.hours)} · ${new Date(p.end.at).toLocaleDateString('de-DE')}</div>
+          <div class="obd-row" style="margin:.75rem 0 0">
+            <button type="button" class="obd-btn primary" id="obdToLog">Ins Ladebuch</button>
+            <button type="button" class="obd-btn small" id="obdDiscard">Verwerfen</button>
+          </div>
+        </div>`;
+      $('obdToLog').onclick = () => toLogbook(p);
+      $('obdDiscard').onclick = () => { finishPending(); log('info', 'Vorschlag verworfen'); };
+      return;
+    }
+    const a = load(ANCHOR_KEY);
+    if (a && D.d1 && D.d1.power < -0.3 && D.d1.kwhCharged - a.kc >= 0.1) {
+      el.innerHTML = `<p class="obd-hint" style="margin-bottom:.875rem">🔌 Ladung läuft seit ${Math.round(a.soc)} % · +${nf(D.d1.kwhCharged - a.kc, 1)} kWh im Akku</p>`;
+    } else el.innerHTML = '';
+  }
+
+  // Vorschlag erledigt: aktueller Stand wird neuer Anker
+  function finishPending() {
+    const p = load(PENDING_KEY);
+    store(PENDING_KEY, null);
+    store(ANCHOR_KEY, snapshot() || (p && p.end));
+    renderCharge();
+  }
+
+  // Ladebuch-Formular öffnen und mit den gemessenen Werten füllen; kWh von Wallbox/Säule trägst du selbst ein
+  function toLogbook(p) {
+    const btn = document.getElementById('lbNewBtn');
+    if (!btn) return;
+    btn.click();                                                   // öffnet das Formular (Werte aus dem Laderechner)
+    const set = (id, v) => { const e = document.getElementById(id); if (e) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } };
+    const startAt = new Date(p.end.at - p.hours * 3600e3);
+    const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    set('lbDate', iso(startAt));
+    set('lbStartSoc', Math.round(p.start.soc));
+    set('lbEndSoc', Math.round(p.end.soc));
+    set('lbDuration', Math.round(p.hours * 60));
+    const avgKw = p.hours > 0 ? p.kwh / p.hours : 0;
+    const mode = document.getElementById('lbMode');
+    if (mode && avgKw > 11 && !/^DC|HPC/.test(mode.value)) { mode.value = 'DC50'; mode.dispatchEvent(new Event('change', { bubbles: true })); }
+    const note = document.getElementById('lbNote');
+    if (note && !note.value) note.value = `Akku +${nf(p.kwh, 1)} kWh (OBD)`;
+    const kwh = document.getElementById('lbKwh');
+    if (kwh) {
+      kwh.value = '';
+      kwh.placeholder = 'Wallbox-kWh';
+      kwh.dispatchEvent(new Event('input', { bubbles: true }));
+      setTimeout(() => kwh.focus(), 400);
+    }
+    // Erst beim Speichern als erledigt markieren
+    const form = document.getElementById('lbForm');
+    if (form) form.addEventListener('submit', () => { if (kwh && kwh.value) { finishPending(); log('info', 'Ladung ins Ladebuch übernommen'); } }, { once: true });
   }
 
   // ---------- Live ----------
@@ -310,6 +415,7 @@
       setStatus('busy', 'Adapter vorbereiten…');
       await initElm();
       setStatus('on', 'Verbunden');
+      try { localStorage.setItem('nils-obd-auto', '1'); } catch (_) {}
       await readAll();
     } catch (e) {
       connecting = false;
@@ -346,11 +452,26 @@
     alert('Kopiert – jetzt im Claude-Chat einfügen.');
   };
   setStatus('off', 'Nicht verbunden');
+  renderCharge();
+
+  // Beim Öffnen der App (und beim Zurückkehren) automatisch verbinden, sobald einmal geklappt –
+  // so entsteht der Schnappschuss für die Lade-Erkennung, ohne dass du daran denken musst
+  let autoBusy = false;
+  async function autoConnect() {
+    let on = false; try { on = localStorage.getItem('nils-obd-auto') === '1'; } catch (_) {}
+    if (!on || !BLE || chan || connecting || autoBusy) return;
+    autoBusy = true;
+    try { log('info', 'Automatisch verbinden…'); await connect(); } finally { autoBusy = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) autoConnect(); });
 
   // BLE-Client erst in der App nachladen (die Web-Version braucht ihn nicht)
   const s = document.createElement('script');
   s.src = 'ble-bundle.js';
-  s.onload = () => { BLE = window.BleClient; };
+  s.onload = () => {
+    BLE = window.BleClient;
+    autoConnect();
+  };
   s.onerror = () => { setStatus('off', 'Bluetooth-Modul fehlt'); $('obdConnect').disabled = true; };
   document.head.appendChild(s);
 })();
