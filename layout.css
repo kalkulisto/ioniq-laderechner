@@ -1,0 +1,34 @@
+/* Nils – Reiter-Layout (Laden · Akku · Ladebuch) */
+.nils-panel[hidden]{display:none!important}
+body.has-tabs{padding-bottom:calc(5rem + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px)))}
+.nils-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;
+  background:#020617f2;border-top:1px solid #1e293b;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  padding:.375rem .5rem calc(.375rem + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px)))}
+.nils-tabbar .inner{display:flex;gap:.25rem;width:100%;max-width:48rem}
+.nils-tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:.125rem;padding:.5rem .25rem;border-radius:.875rem;
+  background:none;border:0;color:#64748b;font:600 11px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.nils-tabbar button .ic{font-size:1.25rem;line-height:1}
+.nils-tabbar button.on{color:#fff;background:#1e293b}
+.nils-tabbar button .badge{display:inline-block;width:.5rem;height:.5rem;border-radius:999px;background:#3b82f6;margin-left:.25rem;vertical-align:middle}
+
+/* Kurzübersicht „Auto“ oben im Laden-Reiter (nur App) */
+.obd-quick{background:#0f172a;border:1px solid #1e293b;border-radius:1.5rem;padding:1rem 1.25rem;margin-bottom:1.5rem}
+.obd-quick .top{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.obd-quick .soc{font-size:2.5rem;font-weight:800;color:#fff;line-height:1;font-variant-numeric:tabular-nums}
+.obd-quick .soc small{font-size:1rem;font-weight:600;color:#cbd5e1;margin-left:.15rem}
+.obd-quick .meta{font-size:.8125rem;color:#94a3b8;text-align:right;line-height:1.5;font-variant-numeric:tabular-nums}
+.obd-quick .meta b{color:#e2e8f0;font-weight:700}
+.obd-quick .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;font-weight:500;margin-bottom:.25rem}
+.obd-quick .obd-bar{margin-top:.75rem}
+.obd-quick .actions{display:flex;gap:.5rem;margin-top:.875rem}
+.obd-quick #obdCharge:not(:empty){margin-top:.875rem}
+.obd-quick #obdCharge .obd-tile{margin-bottom:0!important}
+.obd-quick #obdCharge .obd-hint{margin-bottom:0!important}
+
+/* Zuklappbare Bereiche im Akku-Reiter */
+details.obd-fold{margin-top:1rem}
+details.obd-fold>summary{cursor:pointer;list-style:none;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;font-weight:500;margin-bottom:.5rem}
+details.obd-fold>summary::-webkit-details-marker{display:none}
+details.obd-fold>summary::before{content:'▸ '}
+details.obd-fold[open]>summary::before{content:'▾ '}
+.nils-tabbar button .badge[hidden]{display:none}

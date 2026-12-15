@@ -48,7 +48,6 @@
       <button type="button" class="obd-btn" id="obdLive" disabled>▶ Live</button>
       <button type="button" class="obd-btn small" id="obdDisconnect" disabled>Trennen</button>
     </div>
-    <div id="obdCharge"></div>
     <div id="obdDash"><p class="obd-hint">Auto auf „Ready“, dann „Verbinden“. Car Scanner und nRF Connect müssen geschlossen sein. Ab dem ersten Mal verbindet die App beim Öffnen automatisch.</p></div>
     <details class="obd-dbg">
       <summary>Rohdaten &amp; Log</summary>
@@ -61,6 +60,14 @@
       <pre class="obd-pre" id="obdLog"></pre>
     </details>`;
   const $ = (id) => document.getElementById(id);
+
+  // Kurzübersicht „Auto“ oben im Laden-Reiter (mit Lade-Erkennung)
+  const quick = document.createElement('section');
+  quick.className = 'obd-quick';
+  quick.setAttribute('aria-label', 'Auto');
+  quick.innerHTML = `<div id="obdQuickBody"></div><div id="obdCharge"></div>`;
+  const pLaden = document.getElementById('panel-laden');
+  (pLaden || sec.parentElement).insertBefore(quick, pLaden ? pLaden.firstChild : sec);
 
   function log(cls, text) {
     const el = $('obdLog');
@@ -81,6 +88,7 @@
     $('obdConnect').disabled = state !== 'off';
     $('obdConnect').hidden = on;
     if (!on) stopLive();
+    renderQuick();
   }
 
   // ---------- ELM327 ----------
@@ -237,7 +245,7 @@
       h += tile('12-V-Batterie', nf(a.aux), 'V', 'wird gerade geladen');
       h += tile('Max. Laden', nf(a.maxCharge), 'kW', `Max. Entladen ${nf(a.maxDischarge)} kW`);
       h += tile('Isolation', a.iso, 'kΩ', a.iso >= 1000 ? 'bestens' : '');
-      h += '</div><div class="obd-h3">Lebenszeit</div><div class="obd-tiles">';
+      h += '</div><details class="obd-fold" id="obdLife"' + (lifeOpen ? ' open' : '') + '><summary>Lebenszeit &amp; Kilometer</summary><div class="obd-tiles">';
       h += tile('Geladen', nf(a.kwhCharged, 0), 'kWh', `${nf(a.ahCharged, 0)} Ah`);
       h += tile('Entladen', nf(a.kwhDischarged, 0), 'kWh', `${nf(a.ahDischarged, 0)} Ah`);
       h += tile('Vollzyklen', nf(a.kwhCharged / 28, 0), '', 'geladen ÷ 28 kWh');
@@ -246,16 +254,44 @@
         <div class="val">${nf(D.km.km, 0)}<small>km</small></div>
         <div class="sub">${D.km.calibrated ? 'mit Tacho abgeglichen · antippen zum Ändern' : '⚠ noch nicht mit Tacho abgeglichen – antippen'}</div></div>`;
     }
-    h += '</div>';
-    if (c.socDisplay != null && document.getElementById('startSocInput')) {
-      h += `<button type="button" class="obd-btn obd-take" id="obdTake" style="width:100%">⚡ Ladung jetzt starten · Start ${Math.round(c.socDisplay)} %</button>`;
-    }
+    h += a ? '</div></details>' : '</div>';
     h += `<div class="obd-stamp">Stand: ${D.at.toLocaleTimeString('de-DE')}${live ? ' · live' : ''}</div>`;
     $('obdDash').innerHTML = h;
     const odoT = $('obdOdoTile');
     if (odoT) odoT.onclick = calibrateOdo;
-    const take = $('obdTake');
-    if (take) take.onclick = takeIntoCalculator;
+    const life = $('obdLife');
+    if (life) life.ontoggle = () => { lifeOpen = life.open; };
+    renderQuick();
+  }
+
+  let lifeOpen = false;
+  function renderQuick() {
+    const el = $('obdQuickBody');
+    if (!el) return;
+    const connected = !!chan, busy = connecting;
+    const a = D.d1, c = D.d5;
+    if (!a || !c || !D.at) {
+      el.innerHTML = `<div class="lbl">Auto</div>
+        <div class="top"><div class="obd-hint">${busy ? 'Verbinde mit dem Adapter…' : connected ? 'Verbunden – Auto auf „Ready“ für Akkuwerte' : 'Nicht verbunden'}</div>
+        ${!connected && !busy ? '<button type="button" class="obd-btn small primary" id="obdQConnect">Verbinden</button>' : ''}</div>`;
+    } else {
+      const p = a.power, charging = p < -0.05;
+      const age = Math.round((Date.now() - D.at.getTime()) / 60000);
+      el.innerHTML = `<div class="lbl">Auto ${connected ? '· verbunden' : '· zuletzt ' + D.at.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</div>
+        <div class="top">
+          <div class="soc">${nf(c.socDisplay)}<small>%</small></div>
+          <div class="meta">${charging ? `<b class="obd-pos">lädt ${nf(-p, 2)} kW</b>` : `Leistung <b>${nf(Math.abs(p), 2)} kW</b>`}<br>
+            Akku <b>${nf(a.tAvg)} °C</b> · SoH <b>${nf(c.soh)} %</b><br>
+            ${age > 0 ? `vor ${age} min` : 'gerade eben'}</div>
+        </div>
+        <div class="obd-bar"><div style="width:${Math.min(100, c.socDisplay)}%"></div></div>
+        <div class="actions">
+          ${document.getElementById('startSocInput') ? `<button type="button" class="obd-btn" id="obdTake">⚡ Laderechner: Start ${Math.round(c.socDisplay)} % ab jetzt</button>` : ''}
+          ${!connected && !busy ? '<button type="button" class="obd-btn small primary" id="obdQConnect">Verbinden</button>' : ''}
+        </div>`;
+    }
+    const qc = $('obdQConnect'); if (qc) qc.onclick = connect;
+    const take = $('obdTake'); if (take) take.onclick = takeIntoCalculator;
   }
 
   // Ladestand aus dem Auto in den Laderechner übernehmen und Ladestart auf jetzt setzen
@@ -268,7 +304,8 @@
     const now = document.getElementById('btnSetNow');
     if (now) now.click();
     log('info', `Laderechner: Start ${Math.round(soc)} % ab jetzt`);
-    inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const t = $('obdTake');
+    if (t) { t.textContent = '✓ Übernommen'; setTimeout(renderQuick, 2000); }
   }
 
   function hex(n) { return n.toString(16).toUpperCase().padStart(2, '0'); }
@@ -338,10 +375,12 @@
             <button type="button" class="obd-btn small" id="obdDiscard">Verwerfen</button>
           </div>
         </div>`;
+      if (window.NilsTabs) window.NilsTabs.badge('laden', true);
       $('obdToLog').onclick = () => toLogbook(p);
       $('obdDiscard').onclick = () => { finishPending(); log('info', 'Vorschlag verworfen'); };
       return;
     }
+    if (window.NilsTabs) window.NilsTabs.badge('laden', false);
     const a = load(ANCHOR_KEY);
     if (a && D.d1 && D.d1.power < -0.3 && D.d1.kwhCharged - a.kc >= 0.1) {
       el.innerHTML = `<p class="obd-hint" style="margin-bottom:.875rem">🔌 Ladung läuft seit ${Math.round(a.soc)} % · +${nf(D.d1.kwhCharged - a.kc, 1)} kWh im Akku</p>`;

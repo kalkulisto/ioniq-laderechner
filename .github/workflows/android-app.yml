@@ -3,7 +3,7 @@ name: Android-App bauen
 on:
   push:
     branches: [main]
-    paths: ['android-app/**', '.github/workflows/android-app.yml', 'index.html', 'obd.js', 'obd.css', 'qrcode.js', 'manifest.webmanifest']
+    paths: ['android-app/**', '.github/workflows/android-app.yml', 'index.html', 'obd.js', 'obd.css', 'layout.js', 'layout.css', 'qrcode.js', 'manifest.webmanifest']
   workflow_dispatch:
 
 permissions:
