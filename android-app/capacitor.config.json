@@ -1,0 +1,15 @@
+{
+  "appId": "de.kalkulisto.nilsobd",
+  "appName": "Nils OBD",
+  "webDir": "www",
+  "plugins": {
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "Suche Adapter…",
+        "cancel": "Abbrechen",
+        "availableDevices": "Gefundene Geräte",
+        "noDeviceFound": "Kein Adapter gefunden"
+      }
+    }
+  }
+}

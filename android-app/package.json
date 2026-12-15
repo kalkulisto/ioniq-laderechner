@@ -1,0 +1,18 @@
+{
+  "name": "nils-obd",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nils OBD – Android-App für den Vgate iCar Pro 2S am Hyundai Ioniq Elektro",
+  "scripts": {
+    "bundle": "esbuild src/ble.js --bundle --format=iife --outfile=www/ble-bundle.js"
+  },
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "8.4.0",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1",
+    "esbuild": "0.28.2"
+  }
+}
