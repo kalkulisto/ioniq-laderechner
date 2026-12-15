@@ -54,7 +54,7 @@
     </div>
     <div>
       <h1>Nils OBD-Test</h1>
-      <div class="sub">Rohdaten vom Ioniq über den Vgate iCar Pro 2S · v4</div>
+      <div class="sub">Rohdaten vom Ioniq über den Vgate iCar Pro 2S · v5</div>
     </div>
   </header>
 
@@ -270,11 +270,25 @@ async function connect() {
             const n = await withTimeout(svc.getCharacteristic(ch.notify), 5000, 'Kanal ' + ch.name);
             const w = ch.write === ch.notify ? n : await withTimeout(svc.getCharacteristic(ch.write), 5000, 'Schreibkanal ' + ch.name);
             n.addEventListener('characteristicvaluechanged', onNotify);
-            log('info', `Kanal ${ch.name}: Benachrichtigungen einschalten… (Kopplungsanfrage ggf. bestätigen)`);
-            await withTimeout(n.startNotifications(), 20000, 'Benachrichtigungen ' + ch.name);
+            log('info', `Kanal ${ch.name}: Benachrichtigungen einschalten…`);
+            // Manche Adapter bestätigen das Einschalten nie – deshalb nicht endlos warten,
+            // sondern danach testen, ob Antworten trotzdem ankommen.
+            let notifyDone = false;
+            n.startNotifications().then(() => { notifyDone = true; log('info', `Kanal ${ch.name}: Benachrichtigungen bestätigt`); })
+              .catch((e) => log('err', `✕ startNotifications ${ch.name}: ${e.message}`));
+            for (let i = 0; i < 30 && !notifyDone; i++) await new Promise((r) => setTimeout(r, 100));
+            if (!notifyDone) log('info', `Kanal ${ch.name}: keine Bestätigung – teste trotzdem…`);
             nchr = n; chr = w;
-            log('info', `Kanal ${ch.name} bereit`);
-            break;
+            try {
+              const id = await send('ATI', 4000);
+              log('info', `Kanal ${ch.name} bereit: ${id.trim()}`);
+              break;
+            } catch (e) {
+              log('err', `✕ Kanal ${ch.name}: keine Antwort (${e.message})`);
+              n.removeEventListener('characteristicvaluechanged', onNotify);
+              nchr = null; chr = null;
+              if (!device.gatt.connected) throw e;
+            }
           } catch (e) {
             log('err', '✕ ' + e.message);
             if (!device.gatt.connected) throw e;
