@@ -250,8 +250,22 @@ async function connect() {
       log('info', 'Verbindung getrennt');
       setStatus('off', 'Nicht verbunden');
     });
-    setStatus('busy', 'Verbinde mit ' + device.name + '…');
-    const server = await device.gatt.connect();
+    let server = null;
+    for (let attempt = 1; attempt <= 3 && !server; attempt++) {
+      setStatus('busy', `Verbinde mit ${device.name}… (Versuch ${attempt}/3)`);
+      log('info', `Verbindungsversuch ${attempt}`);
+      try {
+        server = await Promise.race([
+          device.gatt.connect(),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('Zeitüberschreitung beim Verbinden')), 10000)),
+        ]);
+      } catch (e) {
+        log('err', '✕ ' + e.message);
+        try { device.gatt.disconnect(); } catch (_) {}
+        if (attempt === 3) throw new Error('Adapter antwortet nicht. Ist eine andere App (Car Scanner, nRF Connect) noch verbunden?');
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
     const svc = await server.getPrimaryService(SVC);
     chr = await svc.getCharacteristic(CHAR);
     chr.addEventListener('characteristicvaluechanged', onNotify);
