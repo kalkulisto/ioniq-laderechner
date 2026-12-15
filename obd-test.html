@@ -118,15 +118,20 @@
 'use strict';
 
 // ---- Adapter-Kennungen (in nRF Connect ermittelt) ----
-const SVC  = 'e7810a71-73ae-499d-8c15-faa9aef0c3f2';
-const CHAR = 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f';
+// Der Adapter bietet zwei Kanäle an – wir probieren beide nacheinander
+const CHANNELS = [
+  { name: '18F0', svc: '000018f0-0000-1000-8000-00805f9b34fb',
+    notify: '00002af0-0000-1000-8000-00805f9b34fb', write: '00002af1-0000-1000-8000-00805f9b34fb' },
+  { name: 'E781', svc: 'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+    notify: 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f', write: 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f' },
+];
 
 const INIT = ['ATZ', 'ATE0', 'ATL0', 'ATS1', 'ATH0', 'ATSP6', 'ATSH7E4'];
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
 
-let device = null, chr = null;
+let device = null, chr = null, nchr = null;
 let rxBuf = '', rxWaiter = null;
 let queue = Promise.resolve();
 let initialized = false;
@@ -243,11 +248,11 @@ async function connect() {
   try {
     setStatus('busy', 'Suche Adapter…');
     device = await navigator.bluetooth.requestDevice({
-      filters: [{ namePrefix: 'IOS-Vlink' }, { namePrefix: 'vLinker' }, { services: [SVC] }],
-      optionalServices: [SVC],
+      filters: [{ namePrefix: 'IOS-Vlink' }, { namePrefix: 'vLinker' }],
+      optionalServices: CHANNELS.map((c) => c.svc),
     });
     device.addEventListener('gattserverdisconnected', () => {
-      chr = null; initialized = false;
+      chr = null; nchr = null; initialized = false;
       log('info', 'Verbindung getrennt');
       if (!connecting) setStatus('off', 'Nicht verbunden');
     });
@@ -258,13 +263,24 @@ async function connect() {
       try {
         log('info', `Versuch ${attempt}: Verbinden…`);
         const server = await withTimeout(device.gatt.connect(), 10000, 'Verbinden');
-        log('info', 'Verbunden, suche Service…');
-        const svc = await withTimeout(server.getPrimaryService(SVC), 10000, 'Service suchen');
-        log('info', 'Service gefunden, öffne Kanal…');
-        const c = await withTimeout(svc.getCharacteristic(CHAR), 5000, 'Kanal öffnen');
-        c.addEventListener('characteristicvaluechanged', onNotify);
-        await withTimeout(c.startNotifications(), 5000, 'Benachrichtigungen');
-        chr = c;
+        for (const ch of CHANNELS) {
+          try {
+            log('info', `Kanal ${ch.name}: suche Service…`);
+            const svc = await withTimeout(server.getPrimaryService(ch.svc), 10000, 'Service ' + ch.name);
+            const n = await withTimeout(svc.getCharacteristic(ch.notify), 5000, 'Kanal ' + ch.name);
+            const w = ch.write === ch.notify ? n : await withTimeout(svc.getCharacteristic(ch.write), 5000, 'Schreibkanal ' + ch.name);
+            n.addEventListener('characteristicvaluechanged', onNotify);
+            log('info', `Kanal ${ch.name}: Benachrichtigungen einschalten… (Kopplungsanfrage ggf. bestätigen)`);
+            await withTimeout(n.startNotifications(), 20000, 'Benachrichtigungen ' + ch.name);
+            nchr = n; chr = w;
+            log('info', `Kanal ${ch.name} bereit`);
+            break;
+          } catch (e) {
+            log('err', '✕ ' + e.message);
+            if (!device.gatt.connected) throw e;
+          }
+        }
+        if (!chr) throw new Error('Kein Kanal nutzbar');
       } catch (e) {
         log('err', '✕ ' + e.message);
         try { device.gatt.disconnect(); } catch (_) {}
