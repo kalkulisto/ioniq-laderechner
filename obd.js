@@ -168,9 +168,44 @@
     return { soh: u16(b, 27) / 10, sohWorstCell: b[29], socDisplay: b[33] / 2 };
   }
 
+  // ---------- Kilometerstand ----------
+  // Standard-OBD „Strecke seit Fehlercode-Löschung“ (Mode 01, PID 31). Entspricht dem
+  // Tacho nur, wenn nie Fehlercodes gelöscht wurden, und läuft bei 65.535 km über.
+  // Darum: einmal mit dem Tacho abgleichen (Versatz) und Überläufe mitzählen.
+  const ODO_KEY = 'nils-obd-odo';
+  async function readOdo() {
+    let raw = null;
+    try {
+      await send('ATSH7DF');
+      const b = await query('0131');
+      for (let i = 0; i + 3 < b.length; i++) if (b[i] === 0x41 && b[i + 1] === 0x31) { raw = (b[i + 2] << 8) | b[i + 3]; break; }
+    } finally {
+      await send('ATSH7E4');                      // zurück zum Akku-Steuergerät
+    }
+    if (raw == null) throw new Error('keine Antwort auf 0131');
+    let o = null; try { o = JSON.parse(localStorage.getItem(ODO_KEY) || 'null'); } catch (_) {}
+    o = o || { offset: 0, last: raw, calibrated: false };
+    if (raw + 30000 < o.last) { o.offset += 65536; log('info', 'km-Zähler übergelaufen – zähle weiter'); }
+    o.last = raw;
+    try { localStorage.setItem(ODO_KEY, JSON.stringify(o)); } catch (_) {}
+    return { raw, km: raw + o.offset, calibrated: !!o.calibrated };
+  }
+  function calibrateOdo() {
+    if (!D.km) return;
+    const v = prompt('Kilometerstand laut Tacho:', String(D.km.km));
+    const t = parseInt(String(v || '').replace(/\D/g, ''), 10);
+    if (!(t > 0)) return;
+    const o = { offset: t - D.km.raw, last: D.km.raw, calibrated: true };
+    try { localStorage.setItem(ODO_KEY, JSON.stringify(o)); } catch (_) {}
+    D.km = { raw: D.km.raw, km: t, calibrated: true };
+    log('info', `Kilometer abgeglichen: Versatz ${o.offset} km`);
+    renderDash();
+  }
+
   async function readAll() {
     try { D.d1 = decode2101(await query('2101')); } catch (e) { log('err', '✕ ' + e.message); }
     try { D.d5 = decode2105(await query('2105')); } catch (e) { log('err', '✕ ' + e.message); }
+    try { D.km = await readOdo(); } catch (e) { log('err', '✕ km: ' + e.message); }
     D.at = new Date();
     renderDash();
     trackCharge();
@@ -207,6 +242,9 @@
       h += tile('Entladen', nf(a.kwhDischarged, 0), 'kWh', `${nf(a.ahDischarged, 0)} Ah`);
       h += tile('Vollzyklen', nf(a.kwhCharged / 28, 0), '', 'geladen ÷ 28 kWh');
       h += tile('Betriebszeit', nf(a.hours, 0), 'h', '');
+      if (D.km) h += `<div class="obd-tile" id="obdOdoTile" style="grid-column:1/-1;cursor:pointer"><div class="lbl">Kilometerstand</div>
+        <div class="val">${nf(D.km.km, 0)}<small>km</small></div>
+        <div class="sub">${D.km.calibrated ? 'mit Tacho abgeglichen · antippen zum Ändern' : '⚠ noch nicht mit Tacho abgeglichen – antippen'}</div></div>`;
     }
     h += '</div>';
     if (c.socDisplay != null && document.getElementById('startSocInput')) {
@@ -214,6 +252,8 @@
     }
     h += `<div class="obd-stamp">Stand: ${D.at.toLocaleTimeString('de-DE')}${live ? ' · live' : ''}</div>`;
     $('obdDash').innerHTML = h;
+    const odoT = $('obdOdoTile');
+    if (odoT) odoT.onclick = calibrateOdo;
     const take = $('obdTake');
     if (take) take.onclick = takeIntoCalculator;
   }
@@ -256,7 +296,8 @@
   function snapshot() {
     if (!D.d1 || !D.d5) return null;
     return { at: Date.now(), soc: D.d5.socDisplay, socBms: D.d1.socBms,
-             kc: D.d1.kwhCharged, kd: D.d1.kwhDischarged, h: D.d1.hours };
+             kc: D.d1.kwhCharged, kd: D.d1.kwhDischarged, h: D.d1.hours,
+             km: D.km && D.km.calibrated ? D.km.km : null };
   }
 
   function trackCharge() {
@@ -327,6 +368,7 @@
     set('lbStartSoc', Math.round(p.start.soc));
     set('lbEndSoc', Math.round(p.end.soc));
     set('lbDuration', Math.round(p.hours * 60));
+    if (p.end.km != null) set('lbOdo', p.end.km);
     const avgKw = p.hours > 0 ? p.kwh / p.hours : 0;
     const mode = document.getElementById('lbMode');
     if (mode && avgKw > 11 && !/^DC|HPC/.test(mode.value)) { mode.value = 'DC50'; mode.dispatchEvent(new Event('change', { bubbles: true })); }
