@@ -1220,7 +1220,7 @@
         } catch (e) {}
         lb.form.hidden = true;
         renderLog();
-        syncPost({ action: 'add', entry: entry });
+        syncPost({ action: 'add', entry: entry }).then(() => setTimeout(ensureSynced, 5000));
       });
 
       // Löschen mit Bestätigung durch zweiten Tipp
@@ -1327,6 +1327,28 @@
         }
         return data.entries || [];
       }
+
+      // Abgleich: neue Einträge, die im Sheet fehlen (z. B. weil die App beim Senden
+      // in den Hintergrund ging), automatisch nachschicken. Nur Einträge der letzten
+      // 14 Tage – im Sheet bewusst gelöschte ältere Zeilen kommen so nicht zurück.
+      let syncCheckAt = 0;
+      async function ensureSynced(force) {
+        const c = syncCfg();
+        if (!c || !navigator.onLine) return;
+        if (!force && Date.now() - syncCheckAt < 60000) return;
+        syncCheckAt = Date.now();
+        try {
+          const remote = new Set((await syncGet(c)).map((e) => String(e.id)));
+          const recent = Date.now() - 14 * 864e5;
+          const missing = loadLog().filter((e) => !remote.has(String(e.id)) && Number(e.id) > recent);
+          if (missing.length) {
+            await syncPost({ action: 'bulk', entries: missing });
+            setSyncMsg(missing.length + ' fehlende Ladung(en) automatisch ans Sheet nachgeschickt.');
+          }
+        } catch (e) { /* offline oder Sheet nicht erreichbar – nächstes Mal */ }
+      }
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) ensureSynced(); });
+      setTimeout(() => ensureSynced(true), 3000);
 
       const savedSync = loadSync();
       sync.url.value = savedSync.url || '';
