@@ -10,7 +10,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Web-App (ohne Akkuwerte)** | https://kalkulisto.github.io/ioniq-laderechner/ |
 | **OBD-Adapter** | Vgate iCar Pro 2S (Bluetooth LE, ELM327 v2.3) |
 
-**Stand:** 15.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
+**Stand:** 16.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
 ---
 
@@ -89,7 +89,7 @@ auch am PC/Tablet nutzen willst.
 ### ⚡ Laden (Startseite)
 
 - **Auto-Karte** (nur App): echter Ladestand, „lädt x kW“ bzw. Leistung, Akkutemperatur, SoH,
-  Alter der Daten. Darunter:
+  Alter der Daten. Ist das Auto aus: letzte **12-V-Ruhespannung** mit Bewertung. Darunter:
   - **„Laderechner: Start xx % ab jetzt“** – übernimmt den echten Ladestand als Start und
     setzt den Ladestart auf jetzt.
   - **🔌 Ladung läuft seit xx % · +x kWh im Akku** während des Ladens.
@@ -155,7 +155,8 @@ Auto-Bluetooth verbindet – dann entsteht der Schnappschuss nach jeder Ladung v
 | **Akkutemperatur** | Mittel und Spanne der Modultemperaturen |
 | **Spannung / Strom** | Akkuspannung (ca. 96 × Zellspannung), Strom (− = Laden) |
 | **Zellen** | höchste / niedrigste Zellspannung und Unterschied in mV. Unter ~20 mV = gut ausbalanciert; > 40 mV wird gelb |
-| **12-V-Batterie** | bei „Ready“ die **Ladespannung** (13,5–14,6 V normal), sagt nichts über den Zustand. Zustand: Ruhespannung mit `ATRV` bei ausgeschaltetem Auto (≥ 12,6 V gut, < 12,2 V schwach) |
+| **12-V-Batterie** | bei „Ready“ die **Ladespannung** (13,5–14,6 V normal), sagt nichts über den Zustand. Dahinter der letzte Ruhewert |
+| **12-V-Batterie in Ruhe** | misst die App automatisch beim Öffnen, wenn das Auto **aus** ist und seit **≥ 2 h** stand: ≥ 12,6 V ✅ gesund · 12,4–12,5 🙂 ok · 12,2–12,3 ⚠️ schwach · < 12,2 ❌. Abweichung durch den Adapter ca. 0,1–0,2 V |
 | **Max. Laden / Entladen** | was der Akku gerade an Leistung zulässt (sinkt bei Kälte und sehr vollem/leerem Akku) |
 | **Isolation** | Widerstand Hochvolt ↔ Karosserie. 1000 kΩ = Höchstwert = bestens. Deutlicher Abfall → Werkstatt |
 | **Geladen / Entladen** (Lebenszeit) | Summenzähler seit Auslieferung. „Geladen“ enthält Steckdose **und** Rekuperation |
@@ -249,6 +250,7 @@ Ohne Tabelle: CSV exportieren / importieren.
 | Google-URL & Token, ntfy-Thema | Gerät | per QR-Code übertragbar |
 | Lade-Erkennung (Anker, offener Vorschlag) | Gerät (`nils-obd-anchor`, `nils-obd-pending`) | bleibt bei Updates erhalten |
 | km-Abgleich | Gerät (`nils-obd-odo`) | nach Neuinstallation neu abgleichen |
+| 12-V-Ruhewerte (90 Tage), letzter Wachzeitpunkt | Gerät (`nils-obd-12v`, `nils-obd-awake`) | – |
 | Geplante Benachrichtigung | ntfy.sh (max. 3 Tage) | – |
 
 Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die lokalen Daten – die Tabelle ist das Backup.
@@ -258,7 +260,8 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | Problem | Lösung |
 |---|---|
 | App findet den Adapter nicht | Car Scanner, nRF Connect, ABRP-OBD schließen (nur eine Verbindung möglich). Bluetooth aus/an. Adapter ab- und wieder anstecken |
-| „Verbunden – Auto auf ‚Ready‘ für Akkuwerte“ | Akku schläft (Auto aus, nicht am Laden) → Auto auf Ready, dann Akku → ▶ Live |
+| „Verbunden – Auto auf ‚Ready‘ für Akkuwerte“ | Akku schläft (Auto aus, nicht am Laden) → Auto auf Ready, dann Akku → ▶ Live. Die 12-V-Ruhespannung wird dabei trotzdem gemessen |
+| 12-V-Wert „erst nach 2 h Standzeit“ | Auto war vor Kurzem an → Wert wäre durch Oberflächenladung zu hoch; später erneut öffnen |
 | Blauer Ring am Adapter aus | normaler Schlafmodus (spart Strom); wacht auf, wenn die App verbindet |
 | Kein „Ladung erkannt“ | Zwischen den beiden Verbindungen wurde gefahren → von Hand eintragen. Oder: vor dem Laden war die App nicht verbunden |
 | Dauer im Vorschlag zu lang | Ready-Zeit zählt mit → Dauer mit Wallbox-App vergleichen |
@@ -346,7 +349,11 @@ leerer Service-Liste den Android-GATT-Cache (`discoverServices`).
 **Kilometer:** `ATSH7DF` → `0131` (Strecke seit Fehlercode-Löschung, km = A·256 + B) → zurück `ATSH7E4`.
 Bei Nils identisch mit dem Tacho (59.949 km am 15.12.2026).
 
-**12 V in Ruhe:** `ATRV` (misst der Adapter selbst, geht auch bei ausgeschaltetem Auto).
+**12 V:** `ATRV` bei jedem Lesen (misst der Adapter selbst, geht auch bei ausgeschaltetem Auto).
+Antwortet 2101 (Auto wach), wird nur der Wachzeitpunkt gemerkt (`nils-obd-awake`). Antwortet 2101 nicht
+(Auto schläft) und liegt der letzte Wachzeitpunkt ≥ 2 h zurück (oder ist unbekannt), wird der Wert als
+**Ruhespannung** gespeichert (`nils-obd-12v`, max. 60 Werte / 90 Tage). Bei schlafendem Auto werden
+alte Akkuwerte verworfen und km nicht abgefragt.
 
 **Noch nicht genutzt, laut Community vorhanden:** 2102–2104 (alle 96 Zellspannungen),
 Klima/Innenraum (7B3), Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VMCU/MCU), Fehlercodes.
@@ -369,7 +376,6 @@ Klima/Innenraum (7B3), Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VM
 
 ## Ideen & offene Punkte
 
-- 12-V-Ruhespannung als eigene Kachel (automatisch, wenn das Auto aus ist)
 - Laderechner nutzt bei Verbindung den echten SoC statt der Schätzung
 - Akku-kWh als eigene Spalte im Sheet → Ladeverlust je Ladeart in der Statistik
 - Bordladegerät (AC-Seite) auslesen → Wallbox-kWh ohne Abtippen
@@ -391,4 +397,5 @@ Klima/Innenraum (7B3), Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VM
 | 15.12.2026 | **Kilometerstand** über OBD (0131) mit Tacho-Abgleich und Überlauf-Korrektur |
 | 15.12.2026 | **Reiter-Layout** Laden · Akku · Ladebuch, Auto-Karte im Laden-Reiter |
 | 15.12.2026 | **Automatischer Abgleich** Ladebuch ↔ Google-Tabelle |
+| 16.12.2026 | **12-V-Ruhespannung** automatisch messen (Kachel im Akku-Reiter, Anzeige in der Auto-Karte); Dokumentation angelegt |
 | bis 12/2026 | Web-App: Laderechner AC/DC, Ladebuch, Statistik, Google-Tabelle, ntfy, QR-Umzug |

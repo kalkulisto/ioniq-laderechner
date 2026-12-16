@@ -210,10 +210,49 @@
     renderDash();
   }
 
+  const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
+  const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+
+  // ---------- 12-V-Batterie in Ruhe ----------
+  // ATRV misst der Adapter selbst an der OBD-Buchse – auch bei ausgeschaltetem Auto.
+  // Aussagekräftig ist nur die Ruhespannung: Auto aus (Akku-Steuergerät schläft) und
+  // seit mindestens 2 h nicht mehr wach (sonst Oberflächenladung vom Fahren/Laden).
+  const V12_KEY = 'nils-obd-12v', AWAKE_KEY = 'nils-obd-awake';
+  const MIN_REST_H = 2;
+  function rate12(v) {
+    if (v >= 12.6) return { t: 'voll, gesund', ic: '✅', cls: 'obd-pos' };
+    if (v >= 12.4) return { t: 'in Ordnung', ic: '🙂', cls: '' };
+    if (v >= 12.2) return { t: 'schwächelt', ic: '⚠️', cls: 'obd-warn' };
+    return { t: 'leer oder alt', ic: '❌', cls: 'obd-warn' };
+  }
+  async function read12V() {
+    const txt = await send('ATRV');
+    const m = txt.match(/(\d+[.,]\d+)\s*V/i);
+    if (!m) throw new Error('keine Spannung');
+    const v = parseFloat(m[1].replace(',', '.'));
+    D.v12 = v;
+    if (D.d1) { store(AWAKE_KEY, Date.now()); return; }          // Auto wach → keine Ruhemessung
+    const awake = load(AWAKE_KEY);
+    const restH = awake ? (Date.now() - awake) / 3600e3 : null;
+    if (restH != null && restH < MIN_REST_H) { log('info', `12 V: ${v} V – erst ${nf(restH, 1)} h Standzeit, noch keine Ruhemessung`); return; }
+    const hist = (load(V12_KEY) || []).filter((x) => Date.now() - x.at < 90 * 864e5);
+    hist.push({ at: Date.now(), v, restH });
+    while (hist.length > 60) hist.shift();
+    store(V12_KEY, hist);
+    log('info', `12 V in Ruhe: ${v} V`);
+  }
+  function rest12() { const h = load(V12_KEY) || []; return h.length ? h[h.length - 1] : null; }
+  function rest12Text(r) {
+    const d = new Date(r.at), today = new Date().toDateString() === d.toDateString();
+    return (today ? 'heute ' : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ') +
+      d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + (r.restH != null ? ` · nach ${nf(r.restH, 0)} h Stand` : '');
+  }
+
   async function readAll() {
-    try { D.d1 = decode2101(await query('2101')); } catch (e) { log('err', '✕ ' + e.message); }
-    try { D.d5 = decode2105(await query('2105')); } catch (e) { log('err', '✕ ' + e.message); }
-    try { D.km = await readOdo(); } catch (e) { log('err', '✕ km: ' + e.message); }
+    try { D.d1 = decode2101(await query('2101')); } catch (e) { D.d1 = null; log('err', '✕ ' + e.message); }
+    try { D.d5 = decode2105(await query('2105')); } catch (e) { D.d5 = null; log('err', '✕ ' + e.message); }
+    if (D.d1) { try { D.km = await readOdo(); } catch (e) { log('err', '✕ km: ' + e.message); } }
+    try { await read12V(); } catch (e) { log('err', '✕ 12 V: ' + e.message); }
     D.at = new Date();
     renderDash();
     trackCharge();
@@ -225,9 +264,25 @@
   const tile = (lbl, val, unit, sub = '', cls = '') =>
     `<div class="obd-tile"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}<small>${unit}</small></div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
 
+  function tile12(r) {
+    if (r) { const q = rate12(r.v); return `<div class="obd-tile" style="grid-column:1/-1"><div class="lbl">12-V-Batterie in Ruhe</div>
+      <div class="val ${q.cls}">${nf(r.v)}<small>V</small></div><div class="sub">${q.ic} ${q.t} · ${rest12Text(r)}</div></div>`; }
+    return `<div class="obd-tile" style="grid-column:1/-1"><div class="lbl">12-V-Batterie</div>
+      <div class="val">${nf(D.v12)}<small>V</small></div><div class="sub">Ruhewert erst nach ${MIN_REST_H} h Standzeit</div></div>`;
+  }
+
   function renderDash() {
     const a = D.d1, c = D.d5 || {};
-    if (!a && !D.d5) return;
+    const r12 = rest12();
+    if (!a && !D.d5) {
+      if (D.v12 == null && !r12) return;
+      let h = '<div class="obd-tiles">' + tile12(r12) + '</div>';
+      h += `<p class="obd-hint" style="margin-top:.75rem">Auto aus – Akku-Steuergerät schläft. Für Akkuwerte Auto auf „Ready“.</p>`;
+      h += `<div class="obd-stamp">Stand: ${D.at.toLocaleTimeString('de-DE')}</div>`;
+      $('obdDash').innerHTML = h;
+      renderQuick();
+      return;
+    }
     let h = '<div class="obd-tiles">';
     if (c.socDisplay != null) {
       h += `<div class="obd-tile hero"><div><div class="lbl">Ladestand</div><div class="val">${nf(c.socDisplay)}<small>%</small></div>
@@ -242,7 +297,7 @@
       h += tile('Spannung', nf(a.volt), 'V', `Strom ${nf(a.amp)} A`);
       const delta = Math.round((a.cellMax - a.cellMin) * 1000);
       h += tile('Zellen', nf(a.cellMax, 2), 'V', `min ${nf(a.cellMin, 2)} V · Δ ${delta} mV`, delta > 40 ? 'obd-warn' : '');
-      h += tile('12-V-Batterie', nf(a.aux), 'V', 'wird gerade geladen');
+      h += tile('12-V-Batterie', nf(a.aux), 'V', r12 ? `lädt · Ruhe ${nf(r12.v)} V ${rate12(r12.v).ic}` : 'wird gerade geladen');
       h += tile('Max. Laden', nf(a.maxCharge), 'kW', `Max. Entladen ${nf(a.maxDischarge)} kW`);
       h += tile('Isolation', a.iso, 'kΩ', a.iso >= 1000 ? 'bestens' : '');
       h += '</div><details class="obd-fold" id="obdLife"' + (lifeOpen ? ' open' : '') + '><summary>Lebenszeit &amp; Kilometer</summary><div class="obd-tiles">';
@@ -271,8 +326,10 @@
     const connected = !!chan, busy = connecting;
     const a = D.d1, c = D.d5;
     if (!a || !c || !D.at) {
+      const r = rest12();
+      const v12 = r ? `<br>12 V in Ruhe: <b style="color:#e2e8f0">${nf(r.v)} V</b> ${rate12(r.v).ic} <span style="color:#64748b">(${rest12Text(r)})</span>` : '';
       el.innerHTML = `<div class="lbl">Auto</div>
-        <div class="top"><div class="obd-hint">${busy ? 'Verbinde mit dem Adapter…' : connected ? 'Verbunden – Auto auf „Ready“ für Akkuwerte' : 'Nicht verbunden'}</div>
+        <div class="top"><div class="obd-hint">${busy ? 'Verbinde mit dem Adapter…' : connected ? 'Verbunden – Auto auf „Ready“ für Akkuwerte' : 'Nicht verbunden'}${v12}</div>
         ${!connected && !busy ? '<button type="button" class="obd-btn small primary" id="obdQConnect">Verbinden</button>' : ''}</div>`;
     } else {
       const p = a.power, charging = p < -0.05;
@@ -327,8 +384,6 @@
   // und liefert so die Ladedauer, auch wenn das Handy nicht dabei war.
   const ANCHOR_KEY = 'nils-obd-anchor', PENDING_KEY = 'nils-obd-pending';
   const MIN_CHARGE_KWH = 0.5, MAX_DRIVE_KWH = 0.5;
-  const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
-  const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
 
   function snapshot() {
     if (!D.d1 || !D.d5) return null;
