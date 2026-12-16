@@ -150,15 +150,21 @@ Auto-Bluetooth verbindet – dann entsteht der Schnappschuss nach jeder Ladung v
 
 Nils zeigt die wichtigsten Akkuwerte während der Fahrt auf dem großen Display.
 
-**Einmalig einrichten** (Handy):
+**Wichtig:** Android Auto startet Apps mit der Car App Library nur, wenn sie als **„aus Google Play installiert“**
+gelten. Der Schalter „Unbekannte Quellen“ reicht dafür **nicht** (am 16.12.2026 so festgestellt: Nils erschien nicht).
+Wege:
 
-1. Einstellungen → Verbundene Geräte → Verbindungseinstellungen → **Android Auto** öffnen.
-2. Ganz unten **zehnmal auf „Version“** tippen → Entwicklermodus erlauben.
-3. Oben ⋮ → **Entwicklereinstellungen** → **„Unbekannte Quellen“** einschalten
-   (nötig, weil Nils nicht aus dem Play Store kommt).
-4. Nils am Handy **einmal öffnen und verbinden** (damit die Bluetooth-Berechtigung erteilt ist).
-5. Im Auto erscheint **Nils** in der App-Übersicht von Android Auto. Falls nicht: Android Auto →
-   „Launcher anpassen“ → Nils aktivieren.
+1. **Per PC mit adb installieren** (zum Testen): USB-Fehlerbehebung am Handy an, Android Platform-Tools am PC,
+   dann `adb install -r -i com.android.vending nils-obd.apk`. Jedes Update muss ebenfalls so installiert werden –
+   ein Update über Chrome setzt die Markierung zurück.
+2. Hilfstool auf dem Handy, das die Installation entsprechend markiert (z. B. „UnknownAuto“) – fremdes Tool, mit Vorsicht.
+3. **Google Play, interner Test** (Entwicklerkonto 25 $ einmalig): dauerhaft sauber, Updates über Play.
+
+**Danach einmalig:**
+
+1. Nils am Handy **einmal öffnen und verbinden** (Bluetooth-Berechtigung).
+2. Im Auto erscheint **Nils** in der App-Übersicht. Falls nicht: Android Auto → „Launcher anpassen“ → Nils aktivieren.
+   Die Android-Auto-Entwicklereinstellungen mit „Unbekannte Quellen“ schaden nicht, reichen aber allein nicht.
 
 **Anzeige** (aktualisiert etwa alle 2–3 Sekunden):
 
@@ -318,7 +324,7 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | Kein „Ladung erkannt“ | Zwischen den beiden Verbindungen wurde gefahren → von Hand eintragen. Oder: vor dem Laden war die App nicht verbunden |
 | Dauer im Vorschlag zu lang | Ready-Zeit zählt mit → Dauer mit Wallbox-App vergleichen |
 | km fehlt im Vorschlag | Kilometerstand noch nicht (oder nicht mehr) mit Tacho abgeglichen (⚠ an der Kachel) |
-| Nils fehlt in Android Auto | Unbekannte Quellen in den Android-Auto-Entwicklereinstellungen an? „Launcher anpassen“ prüfen; Handy einmal neu mit dem Auto verbinden |
+| Nils fehlt in Android Auto | App wurde nicht „aus Play“ installiert (z. B. Update über Chrome) → per adb mit `-i com.android.vending` neu installieren, siehe Android Auto |
 | Android Auto: „Bluetooth-Berechtigung fehlt“ | Nils am Handy öffnen, Akku → Verbinden, Berechtigungen erlauben |
 | Android Auto: „Adapter nicht erreichbar“ | Car Scanner/nRF Connect geschlossen? Adapter ab- und anstecken |
 | Android Auto: „Akku antwortet nicht“ | Auto ist nicht auf Ready (z. B. nur Zündung an) |
@@ -382,7 +388,7 @@ und Ladebuch erfolgt über die vorhandenen Felder/Buttons (`startSocInput`, `btn
 
 Manifest: `com.google.android.gms.car.application` → `res/xml/automotive_app_desc.xml`, `minCarApiLevel = 1`,
 Dienst mit Intent-Filter `androidx.car.app.CarAppService` + Kategorie IoT. Abhängigkeit `androidx.car.app:app:1.4.0`.
-Läuft nur bei aktivierten „Unbekannten Quellen“ in Android Auto.
+Android Auto akzeptiert die App nur, wenn der Installer `com.android.vending` ist (Play oder `adb install -i com.android.vending`).
 Der Dienst startet beim Öffnen von Nils in Android Auto und stoppt beim Schließen (Lifecycle `onStart`/`onStop`).
 
 ## OBD: Adapter, Befehle, Dekodierung
@@ -479,6 +485,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 | 15.12.2026 | **Kilometerstand** über OBD (0131) mit Tacho-Abgleich und Überlauf-Korrektur |
 | 15.12.2026 | **Reiter-Layout** Laden · Akku · Ladebuch, Auto-Karte im Laden-Reiter |
 | 15.12.2026 | **Automatischer Abgleich** Ladebuch ↔ Google-Tabelle |
+| 16.12.2026 | Android Auto: Einrichtung korrigiert – „Unbekannte Quellen“ reicht nicht, Installation per adb/Play nötig |
 | 16.12.2026 | **Android Auto** (erste Version): Akkuwerte auf dem Autodisplay, nativer OBD-Leser; Android-Projekt jetzt im Repo |
 | 16.12.2026 | km-Zähler: Zurücksetzen (Fehlercodes gelöscht) wird erkannt statt als Überlauf gezählt |
 | 16.12.2026 | **Zell-Übersicht** (96 Zellen, 2102–2104) mit Farbraster, Selbsttest und Tagesverlauf |
