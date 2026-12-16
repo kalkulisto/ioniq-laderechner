@@ -283,7 +283,8 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | Blauer Ring am Adapter aus | normaler Schlafmodus (spart Strom); wacht auf, wenn die App verbindet |
 | Kein „Ladung erkannt“ | Zwischen den beiden Verbindungen wurde gefahren → von Hand eintragen. Oder: vor dem Laden war die App nicht verbunden |
 | Dauer im Vorschlag zu lang | Ready-Zeit zählt mit → Dauer mit Wallbox-App vergleichen |
-| km fehlt im Vorschlag | Kilometerstand noch nicht mit Tacho abgeglichen (⚠ an der Kachel) |
+| km fehlt im Vorschlag | Kilometerstand noch nicht (oder nicht mehr) mit Tacho abgeglichen (⚠ an der Kachel) |
+| Fehlercodes | mit Car Scanner lesen („Diagnosefehlercodes“). **Nicht löschen** – sonst Kilometerstand in Nils neu abgleichen |
 | „App nicht installiert“ beim Update | alte App deinstallieren, neu installieren (Ladebuch danach „Aus Sheet laden“) |
 | Ladung fehlt in der Tabelle | App öffnen – der Abgleich schickt sie nach; sonst „Alle hochladen“ |
 | Adapter abziehen? | Im Alltag nein (Schlafstrom ≈ 3 mA). Bei Standzeiten ab 1–2 Wochen, schwacher 12-V-Batterie oder in der Werkstatt ja |
@@ -393,8 +394,9 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 - Ein Vorschlag bleibt bis Speichern/Verwerfen stehen; danach wird der aktuelle Stand zum Anker.
 - „Ins Ladebuch“: öffnet das normale Formular, setzt Datum, Start/Ende, Dauer, km, Notiz „Akku +x kWh (OBD)“,
   kWh leer (Platzhalter „Wallbox-kWh“); Durchschnitt > 11 kW → Art „DC 50“.
-- **Kilometer** (`nils-obd-odo`): `{offset, last, calibrated}`. km = Rohwert + Versatz; fällt der Rohwert um
-  > 30.000 (Überlauf bei 65.535), wird der Versatz um 65.536 erhöht. Abgleich setzt Versatz = Tacho − Rohwert.
+- **Kilometer** (`nils-obd-odo`): `{offset, last, calibrated}`. km = Rohwert + Versatz. Springt der Rohwert von > 60.000 auf < 5.000
+  (Überlauf bei 65.535), wird der Versatz um 65.536 erhöht. Fällt er sonst (Fehlercodes gelöscht → Zähler auf 0),
+  gilt der Abgleich als verloren (⚠ an der Kachel, km nicht mehr ins Ladebuch). Abgleich setzt Versatz = Tacho − Rohwert.
 
 ## Ideen & offene Punkte
 
@@ -420,6 +422,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 | 15.12.2026 | **Kilometerstand** über OBD (0131) mit Tacho-Abgleich und Überlauf-Korrektur |
 | 15.12.2026 | **Reiter-Layout** Laden · Akku · Ladebuch, Auto-Karte im Laden-Reiter |
 | 15.12.2026 | **Automatischer Abgleich** Ladebuch ↔ Google-Tabelle |
+| 16.12.2026 | km-Zähler: Zurücksetzen (Fehlercodes gelöscht) wird erkannt statt als Überlauf gezählt |
 | 16.12.2026 | **Zell-Übersicht** (96 Zellen, 2102–2104) mit Farbraster, Selbsttest und Tagesverlauf |
 | 16.12.2026 | **12-V-Ruhespannung** automatisch messen (Kachel im Akku-Reiter, Anzeige in der Auto-Karte); Dokumentation angelegt |
 | bis 12/2026 | Web-App: Laderechner AC/DC, Ladebuch, Statistik, Google-Tabelle, ntfy, QR-Umzug |

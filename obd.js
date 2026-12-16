@@ -193,7 +193,14 @@
     if (raw == null) throw new Error('keine Antwort auf 0131');
     let o = null; try { o = JSON.parse(localStorage.getItem(ODO_KEY) || 'null'); } catch (_) {}
     o = o || { offset: 0, last: raw, calibrated: false };
-    if (raw + 30000 < o.last) { o.offset += 65536; log('info', 'km-Zähler übergelaufen – zähle weiter'); }
+    if (raw < o.last) {
+      if (o.last > 60000 && raw < 5000) { o.offset += 65536; log('info', 'km-Zähler übergelaufen – zähle weiter'); }
+      else if (o.last - raw > 1) {
+        // Zähler zurückgesetzt (z. B. Fehlercodes gelöscht) → neu mit dem Tacho abgleichen
+        o.calibrated = false; o.offset = 0;
+        log('err', '✕ km-Zähler wurde zurückgesetzt – bitte Kilometerstand neu abgleichen');
+      }
+    }
     o.last = raw;
     try { localStorage.setItem(ODO_KEY, JSON.stringify(o)); } catch (_) {}
     return { raw, km: raw + o.offset, calibrated: !!o.calibrated };
