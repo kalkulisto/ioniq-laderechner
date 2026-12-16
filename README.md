@@ -52,7 +52,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Akkuwerte live** (SoC, SoH, Leistung, Temperatur, Zellen …) | ✅ | – |
 | **Ladung automatisch erkennen** → Ladebuch | ✅ | – |
 | **Kilometerstand** automatisch | ✅ | – |
-| **Android Auto** (Akkuwerte auf dem Autodisplay) | ✅ | – |
+| **Android Auto** (Akkuwerte auf dem Autodisplay) | ⏸ vorbereitet, nicht genutzt (siehe unten) | – |
 
 Die Web-App kann den Adapter nicht nutzen: Chrome (Web Bluetooth) bekommt den
 Antwortkanal des Vgate nicht eingeschaltet. Deshalb gibt es die Android-App,
@@ -148,7 +148,10 @@ Auto-Bluetooth verbindet – dann entsteht der Schnappschuss nach jeder Ladung v
 
 ## Android Auto
 
-Nils zeigt die wichtigsten Akkuwerte während der Fahrt auf dem großen Display.
+**Status: zurückgestellt (16.12.2026).** Der Code ist in der App enthalten, wird aber nicht genutzt, weil Android Auto
+selbst gebaute Apps nur bei Installation „aus Play“ zulässt. Alternative für Live-Daten im Auto: Car Scanner (hat eine Android-Auto-Ansicht).
+
+Nils würde die wichtigsten Akkuwerte während der Fahrt auf dem großen Display zeigen.
 
 **Wichtig:** Android Auto startet Apps mit der Car App Library nur, wenn sie als **„aus Google Play installiert“**
 gelten. Der Schalter „Unbekannte Quellen“ reicht dafür **nicht** (am 16.12.2026 so festgestellt: Nils erschien nicht).
@@ -485,6 +488,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 | 15.12.2026 | **Kilometerstand** über OBD (0131) mit Tacho-Abgleich und Überlauf-Korrektur |
 | 15.12.2026 | **Reiter-Layout** Laden · Akku · Ladebuch, Auto-Karte im Laden-Reiter |
 | 15.12.2026 | **Automatischer Abgleich** Ladebuch ↔ Google-Tabelle |
+| 16.12.2026 | Android Auto zurückgestellt (Code bleibt drin) |
 | 16.12.2026 | Android Auto: Einrichtung korrigiert – „Unbekannte Quellen“ reicht nicht, Installation per adb/Play nötig |
 | 16.12.2026 | **Android Auto** (erste Version): Akkuwerte auf dem Autodisplay, nativer OBD-Leser; Android-Projekt jetzt im Repo |
 | 16.12.2026 | km-Zähler: Zurücksetzen (Fehlercodes gelöscht) wird erkannt statt als Überlauf gezählt |
