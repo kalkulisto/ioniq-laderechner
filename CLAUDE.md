@@ -13,3 +13,8 @@
 - Vor dem Push im Browser mit simuliertem BleClient testen (Mock für `ble-bundle.js`,
   `window.Capacitor = { isNativePlatform: () => true }`); nach dem Push den Workflow
   „Android-App bauen“ abwarten.
+- Android-Projekt liegt in `android-app/android/` (nicht mehr bei jedem Build erzeugen). Nativer Code
+  (Android Auto) in `app/src/main/java/de/kalkulisto/nilsobd/`. Dekodierungen in `ObdWorker.java` und
+  `obd.js` müssen übereinstimmen – Änderungen an Byte-Positionen immer in beiden nachziehen.
+- Android-Auto-Vorlagen: Zeilentitel konstant halten (sonst zählt jede Aktualisierung als neuer Schritt).
+- Native Änderungen lassen sich hier nicht ausführen – nur über den CI-Build prüfen; im Auto testet Andreas.

@@ -22,6 +22,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 3. [Ersteinrichtung](#ersteinrichtung)
 4. [Die drei Reiter](#die-drei-reiter)
 5. [So lädst du – Alltag](#so-lädst-du--alltag)
+5a. [Android Auto](#android-auto)
 6. [Akkuwerte verstehen](#akkuwerte-verstehen)
 7. [Ladebuch](#ladebuch)
 8. [Google-Tabelle](#google-tabelle)
@@ -51,6 +52,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Akkuwerte live** (SoC, SoH, Leistung, Temperatur, Zellen …) | ✅ | – |
 | **Ladung automatisch erkennen** → Ladebuch | ✅ | – |
 | **Kilometerstand** automatisch | ✅ | – |
+| **Android Auto** (Akkuwerte auf dem Autodisplay) | ✅ | – |
 
 Die Web-App kann den Adapter nicht nutzen: Chrome (Web Bluetooth) bekommt den
 Antwortkanal des Vgate nicht eingeschaltet. Deshalb gibt es die Android-App,
@@ -143,6 +145,38 @@ Formular, Statistik, Monatsübersicht, Verbrauch, Liste, CSV, Google-Sheet-Verbi
 Auto-Bluetooth verbindet – dann entsteht der Schnappschuss nach jeder Ladung von selbst.
 
 **ABRP:** Ladestand dort bei Bedarf von Hand eintragen – die **große Zahl** (Anzeige-SoC), nicht den BMS-Wert.
+
+## Android Auto
+
+Nils zeigt die wichtigsten Akkuwerte während der Fahrt auf dem großen Display.
+
+**Einmalig einrichten** (Handy):
+
+1. Einstellungen → Verbundene Geräte → Verbindungseinstellungen → **Android Auto** öffnen.
+2. Ganz unten **zehnmal auf „Version“** tippen → Entwicklermodus erlauben.
+3. Oben ⋮ → **Entwicklereinstellungen** → **„Unbekannte Quellen“** einschalten
+   (nötig, weil Nils nicht aus dem Play Store kommt).
+4. Nils am Handy **einmal öffnen und verbinden** (damit die Bluetooth-Berechtigung erteilt ist).
+5. Im Auto erscheint **Nils** in der App-Übersicht von Android Auto. Falls nicht: Android Auto →
+   „Launcher anpassen“ → Nils aktivieren.
+
+**Anzeige** (aktualisiert etwa alle 2–3 Sekunden):
+
+| Zeile | Inhalt |
+|---|---|
+| Ladestand | Anzeige-SoC und BMS-SoC |
+| Leistung | aktuelle Leistung (bzw. „lädt“) und **netto verbrauchte kWh seit Start** der Anzeige |
+| Akku | Temperatur, SoH, max. Entladeleistung |
+| Zellen | höchste / niedrigste Zelle und Unterschied |
+| 12 V | Bordnetz und Hochvolt-Spannung |
+| Status | Uhrzeit der letzten Werte oder Hinweis (z. B. „Akku antwortet nicht“) |
+
+**Gut zu wissen**
+
+- Android Auto liest den Adapter **selbst** (nativer Dienst) – die Nils-App am Handy muss dafür nicht offen sein.
+  Während der Fahrt die Nils-App am Handy möglichst **nicht** öffnen: Beide würden gleichzeitig Befehle senden.
+- Android Auto erlaubt nur feste Vorlagen (Liste mit Titel und Text) – kein eigenes Design.
+- Die Lade-Erkennung und das Ladebuch laufen weiterhin über die App am Handy.
 
 ## Akkuwerte verstehen
 
@@ -284,6 +318,10 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | Kein „Ladung erkannt“ | Zwischen den beiden Verbindungen wurde gefahren → von Hand eintragen. Oder: vor dem Laden war die App nicht verbunden |
 | Dauer im Vorschlag zu lang | Ready-Zeit zählt mit → Dauer mit Wallbox-App vergleichen |
 | km fehlt im Vorschlag | Kilometerstand noch nicht (oder nicht mehr) mit Tacho abgeglichen (⚠ an der Kachel) |
+| Nils fehlt in Android Auto | Unbekannte Quellen in den Android-Auto-Entwicklereinstellungen an? „Launcher anpassen“ prüfen; Handy einmal neu mit dem Auto verbinden |
+| Android Auto: „Bluetooth-Berechtigung fehlt“ | Nils am Handy öffnen, Akku → Verbinden, Berechtigungen erlauben |
+| Android Auto: „Adapter nicht erreichbar“ | Car Scanner/nRF Connect geschlossen? Adapter ab- und anstecken |
+| Android Auto: „Akku antwortet nicht“ | Auto ist nicht auf Ready (z. B. nur Zündung an) |
 | Fehlercodes | mit Car Scanner lesen („Diagnosefehlercodes“). **Nicht löschen** – sonst Kilometerstand in Nils neu abgleichen |
 | „App nicht installiert“ beim Update | alte App deinstallieren, neu installieren (Ladebuch danach „Aus Sheet laden“) |
 | Ladung fehlt in der Tabelle | App öffnen – der Abgleich schickt sie nach; sonst „Alle hochladen“ |
@@ -307,6 +345,7 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | `google-sheet/Ladebuch.gs` | Apps Script für die Google-Tabelle |
 | `obd-test.html` | Web-Bluetooth-Testseite (funktioniert mit diesem Adapter nicht zuverlässig, nur Referenz) |
 | `android-app/` | Capacitor-Hülle der Android-App (siehe unten) |
+| `android-app/android/` | natives Android-Projekt (im Repo), inkl. Android-Auto-Code in `app/src/main/java/de/kalkulisto/nilsobd/` |
 | `.github/workflows/android-app.yml` | baut die APK bei jedem Push |
 
 Die Web-App läuft über **GitHub Pages** (Branch `main`). Nach Änderungen an Web-Dateien die
@@ -321,14 +360,30 @@ und Ladebuch erfolgt über die vorhandenen Felder/Buttons (`startSocInput`, `btn
 - **Capacitor 8** + **@capacitor-community/bluetooth-le 8** (`android-app/package.json`).
 - `npm run build:www` kopiert `index.html`, `layout.*`, `obd.*`, `qrcode.js`, Manifest und Icons nach
   `android-app/www/` und bündelt den BLE-Client (`src/ble.js` → `www/ble-bundle.js`, esbuild).
+- Das native Projekt `android-app/android/` liegt **im Repo** (seit 16.12.2026, wegen Android Auto).
+  Icons wurden einmalig mit `@capacitor/assets` aus `android-app/assets/` erzeugt.
+  Signatur (`debug.keystore`) und `versionCode = GITHUB_RUN_NUMBER` stehen in `app/build.gradle`.
 - GitHub Action `android-app.yml` (bei Push auf `main` in `android-app/**` oder den Web-Dateien):
-  `npm ci` → `build:www` → `cap add android` → Icons (`@capacitor/assets`, Quelle `android-app/assets/`) →
-  `cap sync` → fester Signaturschlüssel + `versionCode = Build-Nummer` → `gradlew assembleDebug` →
+  `npm ci` → `build:www` → `cap sync android` → `gradlew assembleDebug` →
   Release **nils-obd-latest** (Asset `nils-obd.apk`) wird ersetzt.
 - `android-app/debug.keystore` ist ein reiner Debug-Schlüssel (Passwort `android`) – fest, damit Updates
   über die alte Version installiert werden können. App-ID `de.kalkulisto.nilsobd`, Name „Nils“.
 - Statusleiste: Capacitor liefert `--safe-area-inset-*`, `obd.css` setzt dafür `body.is-app`.
 - Service Worker wird in der App nicht registriert.
+
+### Android Auto (nativ, Java)
+
+| Datei | Zweck |
+|---|---|
+| `NilsCarAppService.java` | Einstieg, Kategorie **IoT**, `HostValidator.ALLOW_ALL_HOSTS_VALIDATOR` (private App) |
+| `NilsSession.java` | erzeugt den Bildschirm |
+| `DashboardScreen.java` | `ListTemplate` mit 6 Zeilen. **Zeilentitel bleiben konstant**, nur Texte ändern sich → Android Auto wertet Updates als „Refresh“ (kein Schritt-Limit). `invalidate()` höchstens ~1×/s |
+| `ObdWorker.java` | eigener BLE-/ELM327-Leser: gekoppelten `IOS-Vlink` suchen, `connectGatt(TRANSPORT_LE)`, ggf. GATT-Cache leeren, Kanal 18F0 bzw. E781, CCCD einschalten, Init wie obd.js, dann alle 2 s `2101`, `2105`, `ATRV`. Dekodierung identisch zu obd.js |
+
+Manifest: `com.google.android.gms.car.application` → `res/xml/automotive_app_desc.xml`, `minCarApiLevel = 1`,
+Dienst mit Intent-Filter `androidx.car.app.CarAppService` + Kategorie IoT. Abhängigkeit `androidx.car.app:app:1.4.0`.
+Läuft nur bei aktivierten „Unbekannten Quellen“ in Android Auto.
+Der Dienst startet beim Öffnen von Nils in Android Auto und stoppt beim Schließen (Lifecycle `onStart`/`onStop`).
 
 ## OBD: Adapter, Befehle, Dekodierung
 
@@ -408,7 +463,9 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 - Heizleistung/Winterverbrauch, Reifendruck, Fehlercodes
 - Sichtbarer Hinweis, wenn Laden und Fahren vermischt sind
 - Bildschirm wach halten im Live-Modus; Uhrzeit-Karte kompakter
-- Optional: MacroDroid-Anleitung (Nils bei Auto-Bluetooth öffnen), Android Auto
+- Android Auto: Verbrauch kWh/100 km der Fahrt (braucht km), Abstimmung mit der Handy-App (nur eine Verbindung),
+  Schnappschuss für die Lade-Erkennung beim Start/Ende von Android Auto
+- Optional: MacroDroid-Anleitung (Nils bei Auto-Bluetooth öffnen)
 
 ## Änderungsverlauf
 
@@ -422,6 +479,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 | 15.12.2026 | **Kilometerstand** über OBD (0131) mit Tacho-Abgleich und Überlauf-Korrektur |
 | 15.12.2026 | **Reiter-Layout** Laden · Akku · Ladebuch, Auto-Karte im Laden-Reiter |
 | 15.12.2026 | **Automatischer Abgleich** Ladebuch ↔ Google-Tabelle |
+| 16.12.2026 | **Android Auto** (erste Version): Akkuwerte auf dem Autodisplay, nativer OBD-Leser; Android-Projekt jetzt im Repo |
 | 16.12.2026 | km-Zähler: Zurücksetzen (Fehlercodes gelöscht) wird erkannt statt als Überlauf gezählt |
 | 16.12.2026 | **Zell-Übersicht** (96 Zellen, 2102–2104) mit Farbraster, Selbsttest und Tagesverlauf |
 | 16.12.2026 | **12-V-Ruhespannung** automatisch messen (Kachel im Akku-Reiter, Anzeige in der Auto-Karte); Dokumentation angelegt |
