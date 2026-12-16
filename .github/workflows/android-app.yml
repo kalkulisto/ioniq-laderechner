@@ -35,29 +35,8 @@ jobs:
       - name: App-Dateien zusammenstellen (Nils-App + Akku-Modul + BLE-Client)
         run: npm run build:www
 
-      - name: Android-Projekt erzeugen
-        run: |
-          npx cap add android
-          npx -y @capacitor/assets@3 generate --android
-          npx cap sync android
-
-      - name: Fester Schlüssel und laufende Versionsnummer (Updates ohne Deinstallation)
-        run: |
-          cat >> android/app/build.gradle <<'GRADLE'
-
-          android {
-              signingConfigs {
-                  debug {
-                      storeFile file('../../debug.keystore')
-                      storePassword 'android'
-                      keyAlias 'androiddebugkey'
-                      keyPassword 'android'
-                  }
-              }
-          }
-          GRADLE
-          sed -i "s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
-          grep -n "versionCode\|storeFile" android/app/build.gradle
+      - name: Android-Projekt aktualisieren (Web-Dateien und Plugins)
+        run: npx cap sync android
 
       - name: APK bauen
         run: |
