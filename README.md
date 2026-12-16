@@ -102,8 +102,8 @@ Ein **blauer Punkt** am Reiter zeigt eine erkannte, noch nicht eingetragene Ladu
 ### 🔋 Akku (nur App)
 
 Verbinden / ▶ Live / Trennen, Kacheln mit allen Akkuwerten, zuklappbar
-**„Lebenszeit & Kilometer“** und **„Rohdaten & Log“** (Hex-Antworten, Log, eigene Befehle, Kopieren).
-**Live** liest etwa alle 3 Sekunden neu.
+**„Lebenszeit & Kilometer“**, **„Zellen (96)“** und **„Rohdaten & Log“** (Hex-Antworten, Log, eigene Befehle, Kopieren).
+**Live** liest etwa alle 3 Sekunden neu (die Zellen nur, wenn „Zellen“ aufgeklappt ist).
 
 ### 📒 Ladebuch
 
@@ -163,6 +163,23 @@ Auto-Bluetooth verbindet – dann entsteht der Schnappschuss nach jeder Ladung v
 | **Vollzyklen** | Geladen ÷ 28 kWh |
 | **Betriebszeit** | Stunden, in denen der Akku wach war (Fahren, Laden, Ready) |
 | **Kilometerstand** | aus OBD, mit Tacho abgeglichen |
+
+### Zell-Übersicht
+
+„Zellen (96)“ aufklappen (Auto auf Ready) → alle 96 Zellen als Raster, farbig nach Abweichung vom Mittelwert.
+Der Ioniq meldet Zellspannungen nur in **20-mV-Schritten**, eine Stufe Abweichung ist also normal:
+
+| Farbe | Bedeutung | Was tun |
+|---|---|---|
+| 🟩 grün | höchstens 1 Stufe (20 mV) vom Mittel | nichts |
+| 🟨 gelb | 2 Stufen darunter (oder > 1 Stufe darüber) | beobachten. Oft nur Kälte, niedriger Ladestand oder Last. Gegenprobe: per AC auf 100 % laden (Ioniq gleicht oben aus), dann erneut lesen |
+| 🟥 rot | mehr als 2 Stufen darunter | dauerhaft rot → Verlauf sammeln und zu Hyundai. Einzelne Module lassen sich tauschen |
+
+Zelle antippen → Spannung, Abweichung und (ab 2 Tagen) die durchschnittliche Abweichung über alle gespeicherten Tage.
+Am aussagekräftigsten bei **niedrigem Ladestand** oder **unter Last**; bei vollem Akku in der Garage sind Unterschiede winzig.
+„✓ passt zu BMS“ = höchste/niedrigste Zelle stimmen mit dem BMS (2101) überein.
+
+Garantie Hochvoltbatterie: 8 Jahre oder 200.000 km (SoH 70 %) ab Erstzulassung – bei Nils (2018) läuft sie etwa jetzt aus.
 
 **Ablesebeispiel (15.12.2026, 59.949 km):** 9.193 kWh geladen, 8.849 kWh entladen →
 Lebenszeit-Verbrauch ab Akku ≈ 14,8 kWh/100 km, Akku-Wirkungsgrad ≈ 96 %, ≈ 330 Vollzyklen.
@@ -251,6 +268,7 @@ Ohne Tabelle: CSV exportieren / importieren.
 | Lade-Erkennung (Anker, offener Vorschlag) | Gerät (`nils-obd-anchor`, `nils-obd-pending`) | bleibt bei Updates erhalten |
 | km-Abgleich | Gerät (`nils-obd-odo`) | nach Neuinstallation neu abgleichen |
 | 12-V-Ruhewerte (90 Tage), letzter Wachzeitpunkt | Gerät (`nils-obd-12v`, `nils-obd-awake`) | – |
+| Zellspannungen (1 Schnappschuss pro Tag, 90 Tage) | Gerät (`nils-obd-cells`) | – |
 | Geplante Benachrichtigung | ntfy.sh (max. 3 Tage) | – |
 
 Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die lokalen Daten – die Tabelle ist das Backup.
@@ -346,6 +364,11 @@ leerer Service-Liste den Android-GATT-Cache (`discoverServices`).
 **2105 (BMS, 48 Bytes):** 27–28 SoH ÷ 10 % · 29 Zelle mit stärkster Alterung · 30–31 min. Alterung ÷ 10 % ·
 32 deren Zellnr. · 33 SoC Anzeige ÷ 2 % · 11–17 weitere Modultemperaturen.
 
+**2102 / 2103 / 2104 (BMS, je 32 Zellen):** Bytes 6–37 = Zellen 1–32 / 33–64 / 65–96, je ÷ 50 V
+(20-mV-Auflösung). Plausibilität 2,5–4,3 V; Selbsttest gegen 2101 Byte 25/27 (max./min.). Gelesen beim Aufklappen,
+mit „Zellen lesen“ oder im Live-Modus bei aufgeklapptem Bereich. Ein Schnappschuss je Tag (mV-Werte + SoC) wird gespeichert.
+*Erstmals mit echten Daten prüfen: „✓ passt zu BMS“ muss erscheinen.*
+
 **Kilometer:** `ATSH7DF` → `0131` (Strecke seit Fehlercode-Löschung, km = A·256 + B) → zurück `ATSH7E4`.
 Bei Nils identisch mit dem Tacho (59.949 km am 15.12.2026).
 
@@ -355,8 +378,7 @@ Antwortet 2101 (Auto wach), wird nur der Wachzeitpunkt gemerkt (`nils-obd-awake`
 **Ruhespannung** gespeichert (`nils-obd-12v`, max. 60 Werte / 90 Tage). Bei schlafendem Auto werden
 alte Akkuwerte verworfen und km nicht abgefragt.
 
-**Noch nicht genutzt, laut Community vorhanden:** 2102–2104 (alle 96 Zellspannungen),
-Klima/Innenraum (7B3), Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VMCU/MCU), Fehlercodes.
+**Noch nicht genutzt, laut Community vorhanden:** Klima/Innenraum (7B3), Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VMCU/MCU), Fehlercodes.
 
 ## Lade-Erkennung & Kilometerstand
 
@@ -380,7 +402,8 @@ Klima/Innenraum (7B3), Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VM
 - Akku-kWh als eigene Spalte im Sheet → Ladeverlust je Ladeart in der Statistik
 - Bordladegerät (AC-Seite) auslesen → Wallbox-kWh ohne Abtippen
 - Ehrlicher SoH aus Δ kWh ÷ Δ BMS-SoC über viele Ladungen
-- Zell-Übersicht (96 Zellen), Heizleistung/Winterverbrauch, Reifendruck, Fehlercodes
+- Zellen-Verlauf als Diagramm (Daten werden schon gesammelt)
+- Heizleistung/Winterverbrauch, Reifendruck, Fehlercodes
 - Sichtbarer Hinweis, wenn Laden und Fahren vermischt sind
 - Bildschirm wach halten im Live-Modus; Uhrzeit-Karte kompakter
 - Optional: MacroDroid-Anleitung (Nils bei Auto-Bluetooth öffnen), Android Auto
@@ -397,5 +420,6 @@ Klima/Innenraum (7B3), Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VM
 | 15.12.2026 | **Kilometerstand** über OBD (0131) mit Tacho-Abgleich und Überlauf-Korrektur |
 | 15.12.2026 | **Reiter-Layout** Laden · Akku · Ladebuch, Auto-Karte im Laden-Reiter |
 | 15.12.2026 | **Automatischer Abgleich** Ladebuch ↔ Google-Tabelle |
+| 16.12.2026 | **Zell-Übersicht** (96 Zellen, 2102–2104) mit Farbraster, Selbsttest und Tagesverlauf |
 | 16.12.2026 | **12-V-Ruhespannung** automatisch messen (Kachel im Akku-Reiter, Anzeige in der Auto-Karte); Dokumentation angelegt |
 | bis 12/2026 | Web-App: Laderechner AC/DC, Ladebuch, Statistik, Google-Tabelle, ntfy, QR-Umzug |

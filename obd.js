@@ -163,7 +163,7 @@
       maxCharge: u16(b, 7) / 100, maxDischarge: u16(b, 9) / 100,
       amp, volt, power: (volt * amp) / 1000,         // + = Entladen, − = Laden
       tMin: Math.min(...temps), tMax: Math.max(...temps), tAvg: temps.reduce((x, y) => x + y, 0) / temps.length,
-      cellMax: b[25] / 50, cellMin: b[27] / 50,
+      cellMax: b[25] / 50, cellMaxNo: b[26], cellMin: b[27] / 50, cellMinNo: b[28],
       aux: b[31] / 10,
       ahCharged: u32(b, 32) / 10, ahDischarged: u32(b, 36) / 10,
       kwhCharged: u32(b, 40) / 10, kwhDischarged: u32(b, 44) / 10,
@@ -248,10 +248,79 @@
       d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + (r.restH != null ? ` · nach ${nf(r.restH, 0)} h Stand` : '');
   }
 
+  // ---------- Zell-Übersicht (96 Zellen) ----------
+  // 2102 / 2103 / 2104 liefern je 32 Zellspannungen (÷ 50 V) ab Byte 6.
+  // Selbsttest: höchste/niedrigste Zelle müssen zu 2101 (Byte 25–28) passen.
+  const CELL_KEY = 'nils-obd-cells';
+  let cellsOpen = false, cellSel = null;
+  function decodeCells(b, pid) {
+    if (b.length < 38 || b[0] !== 0x61 || b[1] !== parseInt(pid.slice(2), 16)) throw new Error(pid + ': unerwartete Antwort');
+    const v = b.slice(6, 38).map((x) => x / 50);
+    if (v.some((x) => x < 2.5 || x > 4.3)) throw new Error(pid + ': Werte unplausibel');
+    return v;
+  }
+  async function readCells() {
+    const all = [];
+    for (const pid of ['2102', '2103', '2104']) all.push(...decodeCells(await query(pid), pid));
+    const max = Math.max(...all), min = Math.min(...all);
+    const check = D.d1 ? (Math.abs(max - D.d1.cellMax) < 0.011 && Math.abs(min - D.d1.cellMin) < 0.011) : null;
+    D.cells = { v: all, at: Date.now(), check };
+    // je Tag einen Schnappschuss behalten (für den Verlauf)
+    const hist = load(CELL_KEY) || [];
+    const day = new Date().toDateString();
+    const entry = { at: Date.now(), v: all.map((x) => Math.round(x * 1000)), soc: D.d5 ? D.d5.socDisplay : null };
+    if (hist.length && new Date(hist[hist.length - 1].at).toDateString() === day) hist[hist.length - 1] = entry; else hist.push(entry);
+    while (hist.length > 90) hist.shift();
+    store(CELL_KEY, hist);
+    log('info', `Zellen: ${nf(min, 2)}–${nf(max, 2)} V${check === false ? ' · ⚠ passt nicht zu 2101' : ''}`);
+  }
+
+  // Der Ioniq meldet Zellspannungen in 20-mV-Schritten (÷ 50) – eine Stufe Abweichung ist normal.
+  function cellColor(dmv) {
+    if (dmv < -45) return ['#E24B4A', '#501313'];
+    if (dmv < -25 || dmv > 25) return ['#FAC775', '#412402'];
+    return ['#5DCAA5', '#04342C'];
+  }
+  function cellTrend(i) {
+    // mittlere Abweichung dieser Zelle über die gespeicherten Tage (mV)
+    const hist = load(CELL_KEY) || [];
+    if (hist.length < 2) return null;
+    const ds = hist.map((h) => { const m = h.v.reduce((a, b) => a + b, 0) / h.v.length; return h.v[i] - m; });
+    return { days: hist.length, avg: ds.reduce((a, b) => a + b, 0) / ds.length };
+  }
+  function renderCells() {
+    if (!D.cells) return `<p class="obd-hint">Antippen von „Zellen lesen“ holt alle 96 Zellspannungen (Auto auf „Ready“).</p>`;
+    const v = D.cells.v, mean = v.reduce((a, b) => a + b, 0) / v.length;
+    const max = Math.max(...v), min = Math.min(...v);
+    let h = `<div class="obd-tiles" style="margin-bottom:.625rem">
+      ${tile('Höchste Zelle', nf(max, 2), 'V', 'Nr. ' + (v.indexOf(max) + 1))}
+      ${tile('Niedrigste Zelle', nf(min, 2), 'V', 'Nr. ' + (v.indexOf(min) + 1) + ' · Δ ' + Math.round((max - min) * 1000) + ' mV')}
+    </div><div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px">`;
+    v.forEach((x, i) => {
+      const [bg, fg] = cellColor(Math.round((x - mean) * 1000));
+      const sel = cellSel === i ? 'outline:2px solid #fff;outline-offset:1px;' : '';
+      h += `<button type="button" data-cell="${i}" style="all:unset;cursor:pointer;aspect-ratio:1;border-radius:3px;background:${bg};color:${fg};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;${sel}">${i + 1}</button>`;
+    });
+    h += '</div>';
+    let info = 'Zelle antippen für Details';
+    if (cellSel != null) {
+      const x = v[cellSel], d = Math.round((x - mean) * 1000), t = cellTrend(cellSel);
+      info = `Zelle ${cellSel + 1}: ${nf(x, 2)} V · ${d > 0 ? '+' : ''}${d} mV zum Mittel` +
+        (t ? ` · Ø ${t.avg > 0 ? '+' : ''}${nf(t.avg, 1)} mV über ${t.days} Tage` : '');
+    }
+    h += `<div class="obd-hint" style="margin-top:.5rem">${info}</div>`;
+    h += `<div class="obd-hint" style="margin-top:.375rem;font-size:11px">
+      <span style="color:#5DCAA5">■</span> ±1 Stufe (20 mV) · <span style="color:#FAC775">■</span> 2 Stufen darunter · <span style="color:#E24B4A">■</span> mehr ·
+      Stand ${new Date(D.cells.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
+      ${D.cells.check === true ? ' · ✓ passt zu BMS' : D.cells.check === false ? ' · ⚠ passt nicht zu BMS-Max/Min' : ''}</div>`;
+    return h;
+  }
+
   async function readAll() {
     try { D.d1 = decode2101(await query('2101')); } catch (e) { D.d1 = null; log('err', '✕ ' + e.message); }
     try { D.d5 = decode2105(await query('2105')); } catch (e) { D.d5 = null; log('err', '✕ ' + e.message); }
     if (D.d1) { try { D.km = await readOdo(); } catch (e) { log('err', '✕ km: ' + e.message); } }
+    if (D.d1 && cellsOpen) { try { await readCells(); } catch (e) { log('err', '✕ Zellen: ' + e.message); } }
     try { await read12V(); } catch (e) { log('err', '✕ 12 V: ' + e.message); }
     D.at = new Date();
     renderDash();
@@ -310,12 +379,28 @@
         <div class="sub">${D.km.calibrated ? 'mit Tacho abgeglichen · antippen zum Ändern' : '⚠ noch nicht mit Tacho abgeglichen – antippen'}</div></div>`;
     }
     h += a ? '</div></details>' : '</div>';
+    if (a) h += `<details class="obd-fold" id="obdCells"${cellsOpen ? ' open' : ''}><summary>Zellen (96)</summary>
+      <div class="obd-row" style="margin-bottom:.625rem"><button type="button" class="obd-btn small" id="obdCellsRead">Zellen lesen</button></div>
+      <div id="obdCellsBody">${renderCells()}</div></details>`;
     h += `<div class="obd-stamp">Stand: ${D.at.toLocaleTimeString('de-DE')}${live ? ' · live' : ''}</div>`;
     $('obdDash').innerHTML = h;
     const odoT = $('obdOdoTile');
     if (odoT) odoT.onclick = calibrateOdo;
     const life = $('obdLife');
     if (life) life.ontoggle = () => { lifeOpen = life.open; };
+    const cd = $('obdCells');
+    if (cd) {
+      cd.ontoggle = () => { cellsOpen = cd.open; if (cd.open && !D.cells && chan) $('obdCellsRead').click(); };
+      $('obdCellsRead').onclick = async () => {
+        const b = $('obdCellsRead'); b.disabled = true; b.textContent = 'Lese…';
+        try { await readCells(); } catch (e) { log('err', '✕ Zellen: ' + e.message); alert('Zellen: ' + e.message); }
+        renderDash();
+      };
+      $('obdCellsBody').onclick = (e) => {
+        const c = e.target.closest('[data-cell]'); if (!c) return;
+        cellSel = +c.dataset.cell; $('obdCellsBody').innerHTML = renderCells();
+      };
+    }
     renderQuick();
   }
 
