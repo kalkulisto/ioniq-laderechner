@@ -12,6 +12,12 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 
 **Stand:** 19.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
+> **Für andere Ioniq-Fahrer:** Gern ausprobieren – privates Bastelprojekt, **ohne Gewähr**, nicht im
+> Play Store. Passt zum **Ioniq Elektro vFL 28 kWh** (2016–2019). Beim Facelift 38 kWh und anderen
+> Hyundai/Kia sind Akkuwerte ungetestet und teils falsch. Andere BLE-Adapter mit ELM327 sollten gehen
+> (Auswahl beim ersten Verbinden). Preise und Akkugröße im Ladebuch bzw. Laderechner selbst anpassen.
+> Lizenz: MIT (siehe `LICENSE`).
+
 ---
 
 ## Inhalt
@@ -489,6 +495,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 
 | Datum | Änderung |
 |---|---|
+| 19.12.2026 | MIT-Lizenz, Hinweis für andere Ioniq-Fahrer |
 | 19.12.2026 | Ladebuch **Arbeit**: kWh automatisch geschätzt aus Akku-kWh × eigenem Ladeverlust von zu Hause |
 | 15.12.2026 | **Android-App** (Capacitor) mit nativem Bluetooth; APK-Build per GitHub Action |
 | 15.12.2026 | Akku-Bereich: Dekodierung 2101/2105, Dashboard, Live-Modus |
