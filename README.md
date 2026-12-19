@@ -96,13 +96,20 @@ auch am PC/Tablet nutzen willst.
 
 ### ⚡ Laden (Startseite)
 
-- **Auto-Karte** (nur App): echter Ladestand, „lädt x kW“ bzw. Leistung, Akkutemperatur, SoH,
-  Alter der Daten. Ist das Auto aus: letzte **12-V-Ruhespannung** mit Bewertung. Darunter:
+- **Auto-Karte** (nur App): „lädt x kW“ bzw. Leistung, Akkutemperatur, SoH, Alter der Daten.
+  Der große Ladestand steht hier nur, wenn das Auto verbunden ist und **nicht lädt**. Beim Laden zeigt ihn
+  der **Laderechner** darunter (siehe unten), die Auto-Karte ist dann eine schmale Zeile. Ohne Verbindung steht
+  der letzte Stand klein als Text („Ladestand 91 % · Werte von 07:59“). Ist das Auto aus: letzte **12-V-Ruhespannung**
+  mit Bewertung. Darunter:
   - **„Laderechner: Start xx % ab jetzt“** – übernimmt den echten Ladestand als Start und
     setzt den Ladestart auf jetzt.
   - **🔌 Ladung läuft seit xx % · +x kWh im Akku** während des Ladens.
   - Blauer Kasten **„Ladung erkannt“** nach dem Laden → **Ins Ladebuch** / **Verwerfen**.
-- **Geschätzter Ladestand** – Prognose aus Startzeit, Start-% und Ladeleistung, mit Fertig-Zeit.
+- **Ladestand / Laderechner** – Prognose aus Startzeit, Start-% und Ladeleistung, mit Fertig-Zeit.
+  **Ist das Auto verbunden und lädt** (Werte jünger als 3 Min.), steht dort der **echte Ladestand** („Ladestand · live aus dem
+  Auto“) samt Balken, kWh-Kacheln und Fertig-Zeit aus der echten Leistung. Sonst bleibt es die **Schätzung**
+  („Geschätzter Ladestand“) – so gibt es immer nur **eine** große Zahl.
+- Die **Uhrzeit-Karte** oben (Uhr, Lade-Status) gibt es nur in diesem Reiter.
 - **Ladedaten anpassen** – AC/DC, Ladestart, Ladeleistung, Start-%, Ziel, Feineinstellung, ntfy.
 
 Ein **blauer Punkt** am Reiter zeigt eine erkannte, noch nicht eingetragene Ladung.
@@ -117,7 +124,8 @@ Klappt das Lesen der Zellen nicht, steht der Grund als Text in der Karte – „
 
 ### 📒 Ladebuch
 
-Formular, Statistik, Monatsübersicht, Verbrauch, Liste, CSV, Google-Sheet-Verbindung.
+Oben die **Ladungen** (die letzten 5, „Alle x anzeigen“ zeigt den Rest), darunter Statistik, Monatsübersicht und Verbrauch,
+unten CSV und Google-Sheet-Verbindung.
 
 ## So lädst du – Alltag
 
@@ -374,6 +382,10 @@ Die Web-App läuft über **GitHub Pages** (Branch `main`). Nach Änderungen an W
 Cache-Version in `sw.js` (`ioniq-laden-vNN`) erhöhen.
 
 Kommunikation zwischen den Modulen: `obd.js` sendet nach jedem Lesen das Event `nils-obd`;
+`index.html` ruft am Ende jeder Laderechner-Berechnung (1×/s) `window.NilsCalcHook({startSoc, targetSoc, capacity, mode, stopped})`
+auf – `obd.js` setzt darin den echten Ladestand ein (nur wenn verbunden, Werte < 3 Min., Leistung < −0,3 kW, nicht gestoppt;
+AC: Fertig-Zeit aus echter Leistung, DC: nur Zahlen/Balken). `layout.js` verschiebt `#lbListDetails` über die Statistik und blendet
+die Uhrzeit-Karte (`#liveClock`-Container, Klasse `nils-hide`) außerhalb des Laden-Reiters aus.
 `layout.js` stellt `window.NilsTabs.show(id)` und `.badge(id, an)` bereit; die Übernahme in Laderechner
 und Ladebuch erfolgt über die vorhandenen Felder/Buttons (`startSocInput`, `btnSetNow`, `lbNewBtn`, `lb*`).
 
@@ -495,13 +507,12 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 
 ## Ideen & offene Punkte
 
-- Laderechner nutzt bei Verbindung den echten SoC statt der Schätzung
 - Akku-kWh als eigene Spalte im Sheet → Ladeverlust je Ladeart in der Statistik
 - Bordladegerät (AC-Seite) auslesen → Wallbox-kWh ohne Abtippen
 - Ehrlicher SoH aus Δ kWh ÷ Δ BMS-SoC über viele Ladungen
 - Zellen-Verlauf als Diagramm (Daten werden schon gesammelt)
 - Heizleistung/Winterverbrauch, Reifendruck, Fehlercodes
-- Bildschirm wach halten im Live-Modus; Uhrzeit-Karte kompakter
+- Bildschirm wach halten im Live-Modus
 - Android Auto: Verbrauch kWh/100 km der Fahrt (braucht km), Abstimmung mit der Handy-App (nur eine Verbindung),
   Schnappschuss für die Lade-Erkennung beim Start/Ende von Android Auto
 - Optional: MacroDroid-Anleitung (Nils bei Auto-Bluetooth öffnen)
@@ -510,6 +521,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 
 | Datum | Änderung |
 |---|---|
+| 19.12.2026 | **Layout:** Uhrzeit-Karte nur im Laden-Reiter · **ein** Ladestand: beim Laden zeigt der Laderechner den echten Wert aus dem Auto (Balken, kWh, Fertig-Zeit), die Auto-Karte wird schmal · Ladebuch: Ladungsliste (5) oben, Statistik darunter |
 | 19.12.2026 | **Review-Fixes:** Zell-Fehler ohne Endlos-Pop-ups (ein Versuch beim Aufklappen, Fehler als Text) · Neulesen beim Zurückkehren in die App · Warnung bei weiterer Ladung/Fahrt nach erkannter Ladung und Kasten „Ladung nicht erkannt“ · Kilometerzähler-Warnung vor dem Überlauf bei 65.535 · „Kopieren“ ohne Pop-up · 12-V-Standzeit als „max.“ |
 | 19.12.2026 | MIT-Lizenz, Hinweis für andere Ioniq-Fahrer |
 | 19.12.2026 | Ladebuch **Arbeit**: kWh automatisch geschätzt aus Akku-kWh × eigenem Ladeverlust von zu Hause |

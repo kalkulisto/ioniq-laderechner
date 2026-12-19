@@ -426,6 +426,56 @@
     renderQuick();
   }
 
+  // ---------- Ladestand zusammenführen ----------
+  // Verbunden, frische Werte und das Auto lädt → der Laderechner zeigt den ECHTEN Ladestand (statt der Schätzung)
+  // und die Auto-Karte oben wird zur kompakten Zeile. Sonst: Schätzung wie bisher.
+  const FRESH_MS = 180000;
+  let calcStopped = false, lastMerged = false;
+  const liveCar = () => !!(chan && D.at && D.d1 && D.d5 && Date.now() - D.at.getTime() < FRESH_MS);
+  const merged = () => liveCar() && !calcStopped && D.d1.power < -0.3;
+  const hh = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const BADGE = {
+    on: ['px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1.5', 'w-2 h-2 rounded-full bg-amber-400 animate-pulse'],
+    done: ['px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5', 'w-2 h-2 rounded-full bg-emerald-400'],
+  };
+  // Wird am Ende jeder Laderechner-Berechnung (1×/s) aufgerufen (index.html: window.NilsCalcHook)
+  window.NilsCalcHook = (ctx) => {
+    calcStopped = !!ctx.stopped;
+    const m = merged();
+    if (m !== lastMerged) { lastMerged = m; renderQuick(); }
+    const g = (id) => document.getElementById(id);
+    const lbl = g('socLabel');
+    if (!m) { if (lbl) lbl.textContent = 'Geschätzter Ladestand'; return; }
+    const soc = D.d5.socDisplay, kw = -D.d1.power, added = Math.max(0, soc - ctx.startSoc);
+    if (lbl) lbl.textContent = 'Ladestand · live aus dem Auto';
+    g('currentSocDisplay').textContent = nf(soc, 1) + ' %';
+    g('barAddedFill').style.width = Math.min(100 - ctx.startSoc, added) + '%';
+    g('legendAddedSoc').textContent = '+' + nf(added, 1) + ' %';
+    // Kennzahlen-Kacheln passend zum echten Ladestand (sonst widersprechen sie der großen Zahl)
+    const kwhOf = (pct) => pct / 100 * ctx.capacity;
+    g('currentKwhDisplay').textContent = nf(kwhOf(soc), 2) + ' kWh';
+    g('addedKwhDisplay').textContent = '+' + nf(kwhOf(added), 2) + ' kWh';
+    g('neededKwhDisplay').textContent = soc >= ctx.targetSoc ? 'Zielmenge erreicht' : 'Offen bis Ziel: ' + nf(kwhOf(ctx.targetSoc - soc), 2) + ' kWh';
+    g('effectivePowerDisplay').textContent = nf(kw, 2) + ' kW';
+    g('powerNoteDisplay').textContent = ctx.mode === 'dc' ? '~' + nf(kw / ctx.capacity * 100 / 60, 1) + ' % / Min' : '~' + nf(kw / ctx.capacity * 100, 1) + ' % / Std';
+    const reached = soc >= ctx.targetSoc - 0.05 || soc >= 99.9;
+    const setBadge = (k, text) => { g('statusBadge').className = BADGE[k][0]; g('statusDot').className = BADGE[k][1]; g('statusText').textContent = text; };
+    if (reached) {
+      setBadge('done', soc >= 99.9 ? 'Voll (100 %)' : 'Ziel erreicht');
+      g('etaTimeDisplay').textContent = 'Fertig';
+      g('etaTimeDisplay').className = 'text-xl sm:text-2xl font-bold text-emerald-400 tabular-nums mt-0.5';
+      g('remainingTimeDisplay').textContent = 'Restdauer: 00:00 Std';
+    } else if (ctx.mode !== 'dc') {
+      // AC: Leistung ist ~konstant → Restzeit aus echter Leistung und echtem Ladestand
+      const min = ((ctx.targetSoc - soc) / 100 * ctx.capacity) / kw * 60;
+      const eta = new Date(Date.now() + min * 60000);
+      setBadge('on', 'Lädt…');
+      g('etaTimeDisplay').textContent = 'ca. ' + hh(eta) + ' Uhr' + (eta.getDate() !== new Date().getDate() ? ' (+1T)' : '');
+      g('etaTimeDisplay').className = 'text-xl sm:text-2xl font-bold text-cyan-400 tabular-nums mt-0.5';
+      g('remainingTimeDisplay').textContent = 'Restdauer: ' + hh(new Date(2000, 0, 1, 0, Math.round(min))) + ' Std';
+    }
+  };
+
   let lifeOpen = false;
   function renderQuick() {
     const el = $('obdQuickBody');
@@ -438,6 +488,20 @@
       el.innerHTML = `<div class="lbl">Auto</div>
         <div class="top"><div class="obd-hint">${busy ? 'Verbinde mit dem Adapter…' : connected ? 'Verbunden – Auto auf „Ready“ für Akkuwerte' : 'Nicht verbunden'}${v12}</div>
         ${!connected && !busy ? '<button type="button" class="obd-btn small primary" id="obdQConnect">Verbinden</button>' : ''}</div>`;
+    } else if (merged() || !liveCar()) {
+      // Kompakt ohne große Zahl: während des Ladens zeigt der Laderechner den echten Ladestand,
+      // ohne Verbindung steht der letzte Stand nur als Text da
+      const p = a.power, charging = p < -0.05, live = liveCar();
+      const age = Math.round((Date.now() - D.at.getTime()) / 60000);
+      const t = D.at.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+      el.innerHTML = `<div class="lbl">Auto ${live ? '· verbunden' : connected ? '· verbunden, Werte von ' + t : '· zuletzt ' + t}</div>
+        <div class="top"><div class="meta" style="text-align:left">
+          ${live ? '' : `Ladestand <b>${nf(c.socDisplay)} %</b> · `}${charging && live ? `<b class="obd-pos">lädt ${nf(-p, 2)} kW</b> · ` : ''}Akku <b>${nf(a.tAvg)} °C</b> · SoH <b>${nf(c.soh)} %</b>${live ? ` · ${age > 0 ? `vor ${age} min` : 'gerade eben'}` : ''}
+        </div></div>
+        ${(!live && document.getElementById('startSocInput')) || (!connected && !busy) ? `<div class="actions">
+          ${!live && document.getElementById('startSocInput') ? `<button type="button" class="obd-btn" id="obdTake">⚡ Laderechner: Start ${Math.round(c.socDisplay)} % ab jetzt</button>` : ''}
+          ${!connected && !busy ? '<button type="button" class="obd-btn small primary" id="obdQConnect">Verbinden</button>' : ''}
+        </div>` : ''}`;
     } else {
       const p = a.power, charging = p < -0.05;
       const age = Math.round((Date.now() - D.at.getTime()) / 60000);

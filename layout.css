@@ -32,3 +32,5 @@ details.obd-fold>summary::-webkit-details-marker{display:none}
 details.obd-fold>summary::before{content:'▸ '}
 details.obd-fold[open]>summary::before{content:'▾ '}
 .nils-tabbar button .badge[hidden]{display:none}
+
+.nils-hide{display:none!important}

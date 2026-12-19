@@ -105,7 +105,7 @@
     <section aria-label="Aktueller Ladestatus" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl mb-6">
       <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
         <div>
-          <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Geschätzter Ladestand</span>
+          <span id="socLabel" class="text-xs font-medium uppercase tracking-wider text-slate-400">Geschätzter Ladestand</span>
           <div class="flex items-baseline gap-2 mt-0.5">
             <span id="currentSocDisplay" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white tabular-nums">80,9 %</span>
             <span id="targetReachedLabel" class="text-sm font-medium text-slate-400">von <span id="targetSocSummary">100</span> % Ziel</span>
@@ -372,7 +372,7 @@
         <div class="st-legend" id="stLegend"></div>
       </div>
       <div id="lbSummary"></div>
-      <details id="lbListDetails" class="lb-fold" hidden>
+      <details id="lbListDetails" class="lb-fold" open hidden>
         <summary class="lb-h3"><span id="lbListTitle">Ladungen</span></summary>
         <div id="lbList"></div>
         <button type="button" id="lbShowAll" class="lb-btn mt-2" hidden>Alle anzeigen</button>
@@ -878,6 +878,8 @@
           els.btnStop.textContent = stopLabel;
           els.btnStop.classList.toggle('resume', !!stopTime);
         }
+        // Haken für Erweiterungen (obd.js: echten Ladestand aus dem Auto einblenden)
+        if (window.NilsCalcHook) { try { window.NilsCalcHook({ startSoc, targetSoc, capacity, mode, stopped: !!stopTime }); } catch (e) {} }
       }
 
       // Event-Listener für Slider & Zahleneingaben synchronisieren
@@ -1170,7 +1172,7 @@
         }
 
         // Einträge
-        const shown = showAllEntries ? log : log.slice(0, 10);
+        const shown = showAllEntries ? log : log.slice(0, 5);
         const segs = computeSegments(log);
         $('lbListDetails').hidden = !log.length;
         $('lbListTitle').textContent = 'Ladungen (' + log.length + ')';
@@ -1187,7 +1189,7 @@
             '<div class="lb-sub tabular-nums">' + fmtNum(e.kwh * e.price, 2) + ' €</div></div>' +
             '<button type="button" class="lb-del" data-id="' + esc(e.id) + '">Löschen</button></div></div>';
         }).join('') : '';
-        lb.showAll.hidden = log.length <= 10;
+        lb.showAll.hidden = log.length <= 5;
         lb.showAll.textContent = showAllEntries ? 'Weniger anzeigen' : 'Alle ' + log.length + ' anzeigen';
       }
 

@@ -26,6 +26,12 @@
   pBuch.append(book);
   input.classList.add('mb-6');
 
+  // Ladebuch: die Ladungsliste steht gleich unter dem Kopf, die Statistik danach
+  const lbList = document.getElementById('lbListDetails'), lbStats = document.getElementById('lbStats');
+  if (lbList && lbStats) lbStats.parentElement.insertBefore(lbList, document.getElementById('lbEmpty') || lbStats);
+  // Uhrzeit-/Status-Karte nur im Laden-Reiter
+  const clockBox = document.getElementById('liveClock') ? document.getElementById('liveClock').parentElement.parentElement : null;
+
   const tabs = [
     { id: 'laden', ic: '⚡', label: 'Laden', panel: pLaden },
     ...(isApp ? [{ id: 'akku', ic: '🔋', label: 'Akku', panel: pAkku }] : []),
@@ -43,6 +49,7 @@
   function show(id, scroll = true) {
     if (!tabs.some((t) => t.id === id)) id = 'laden';
     tabs.forEach((t) => { t.panel.hidden = t.id !== id; });
+    if (clockBox) clockBox.classList.toggle('nils-hide', id !== 'laden');
     bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
     try { localStorage.setItem('nils-tab', id); } catch (_) {}
     if (scroll) window.scrollTo({ top: 0 });
