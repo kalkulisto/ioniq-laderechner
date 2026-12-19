@@ -10,7 +10,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Web-App (ohne Akkuwerte)** | https://kalkulisto.github.io/ioniq-laderechner/ |
 | **OBD-Adapter** | Vgate iCar Pro 2S (Bluetooth LE, ELM327 v2.3) |
 
-**Stand:** 16.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
+**Stand:** 19.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
 ---
 
@@ -122,6 +122,9 @@ Formular, Statistik, Monatsübersicht, Verbrauch, Liste, CSV, Google-Sheet-Verbi
    (der Akku schläft nach dem Abziehen).
 5. Blauer Kasten **„Ladung erkannt“** → **Ins Ladebuch** → Datum, Start-/Ende-%, Dauer und km
    sind ausgefüllt, Notiz enthält „Akku +x kWh (OBD)“ → **kWh von der Wallbox** eintragen → **Speichern**.
+6. **Auf der Arbeit** (keine kWh-Anzeige): Art auf **Arbeit (AC)** stellen – Nils trägt die kWh
+   **geschätzt** ein (Akku-kWh × dein Ladeverlust von zu Hause). Einfach **Speichern**. Hast du doch eine
+   Anzeige, überschreib den Wert – dann gilt deiner.
 
 ### Schnelllader (DC 50 / HPC)
 
@@ -233,6 +236,7 @@ Erste gemessene AC-Ladung: Wallbox 1,4 kWh, im Akku 1,2 kWh → ≈ 14 % Ladever
 - **„＋ Ladung eintragen“** – von Hand, vorausgefüllt aus dem Laderechner.
 - **„Ins Ladebuch“** (aus „Ladung erkannt“) – vorausgefüllt mit gemessenen Werten; **kWh selbst eintragen**
   (Wallbox/Säule = was bezahlt wird). Die Akku-kWh stehen in der Notiz.
+  Ausnahme **Arbeit**: kWh werden geschätzt, Notiz „… · Netz geschätzt ×1,03“ (Faktor siehe unten).
 - **Art:** Zuhause (AC) · Arbeit (AC) · DC 50 · HPC. Preise werden je Art gemerkt
   (Zuhause 0,29 €, Arbeit 0,00 €, DC aus der letzten Ladung).
 - **Kilometerstand:** ab zwei Ladungen mit km berechnet die App den Verbrauch je Abschnitt
@@ -458,6 +462,11 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 - Ein Vorschlag bleibt bis Speichern/Verwerfen stehen; danach wird der aktuelle Stand zum Anker.
 - „Ins Ladebuch“: öffnet das normale Formular, setzt Datum, Start/Ende, Dauer, km, Notiz „Akku +x kWh (OBD)“,
   kWh leer (Platzhalter „Wallbox-kWh“); Durchschnitt > 11 kW → Art „DC 50“.
+- **Schätzung Arbeit:** Steht/wechselt die Art auf `WORK` und ist kWh leer (oder noch der Schätzwert), setzt
+  `obd.js` kWh = Akku-kWh × Faktor (1 Nachkommastelle) und hängt „· Netz geschätzt ×f“ an die Notiz.
+  Zurück auf andere Art → Feld wieder leer; Eingabe von Hand → Schätzung samt Notiz-Zusatz entfällt.
+  **Faktor** (`lossFactor()`): Σ Wallbox-kWh ÷ Σ Akku-kWh über Ladebuch-Einträge Art Zuhause mit
+  Notiz „Akku +x kWh (OBD)“, Akku ≥ 2 kWh, Verhältnis 0,95–1,4; begrenzt auf 1,00–1,30; ohne Daten 1,08.
 - **Kilometer** (`nils-obd-odo`): `{offset, last, calibrated}`. km = Rohwert + Versatz. Springt der Rohwert von > 60.000 auf < 5.000
   (Überlauf bei 65.535), wird der Versatz um 65.536 erhöht. Fällt er sonst (Fehlercodes gelöscht → Zähler auf 0),
   gilt der Abgleich als verloren (⚠ an der Kachel, km nicht mehr ins Ladebuch). Abgleich setzt Versatz = Tacho − Rohwert.
@@ -480,6 +489,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 
 | Datum | Änderung |
 |---|---|
+| 19.12.2026 | Ladebuch **Arbeit**: kWh automatisch geschätzt aus Akku-kWh × eigenem Ladeverlust von zu Hause |
 | 15.12.2026 | **Android-App** (Capacitor) mit nativem Bluetooth; APK-Build per GitHub Action |
 | 15.12.2026 | Akku-Bereich: Dekodierung 2101/2105, Dashboard, Live-Modus |
 | 15.12.2026 | Eine App: komplette Nils-Web-App in der Android-App, Icon & Name „Nils“, Statusleiste |

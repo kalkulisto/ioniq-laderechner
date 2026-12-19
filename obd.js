@@ -542,6 +542,24 @@
     renderCharge();
   }
 
+  // Ladeverlust-Faktor (Netz ÷ Akku) aus eigenen Ladungen zu Hause, bei denen die Wallbox-kWh eingetragen
+  // und die Akku-kWh per OBD gemessen wurden (Notiz „Akku +x kWh (OBD)“). Nur Ladungen ab 2 kWh.
+  const LOSS_DEFAULT = 1.08;
+  function lossFactor() {
+    let grid = 0, batt = 0, n = 0;
+    try {
+      const log = JSON.parse(localStorage.getItem('ioniq_vfl_ladebuch_v1') || '[]');
+      for (const e of log) {
+        if (!e || !/^(home|zuhause)/i.test(String(e.mode || '').trim())) continue;
+        const m = /Akku \+(\d+(?:[.,]\d+)?) kWh \(OBD\)/.exec(e.note || '');
+        const b = m ? parseFloat(m[1].replace(',', '.')) : 0, g = Number(e.kwh);
+        if (b >= 2 && g > 0 && g / b > 0.95 && g / b < 1.4) { grid += g; batt += b; n++; }
+      }
+    } catch (e) {}
+    const factor = n ? Math.min(1.3, Math.max(1, grid / batt)) : LOSS_DEFAULT;
+    return { factor, n };
+  }
+
   // Ladebuch-Formular öffnen und mit den gemessenen Werten füllen; kWh von Wallbox/Säule trägst du selbst ein
   function toLogbook(p) {
     const btn = document.getElementById('lbNewBtn');
@@ -565,7 +583,27 @@
       kwh.value = '';
       kwh.placeholder = 'Wallbox-kWh';
       kwh.dispatchEvent(new Event('input', { bubbles: true }));
-      setTimeout(() => kwh.focus(), 400);
+      // Arbeit: keine Anzeige der Säule → Netz-kWh aus Akku-kWh schätzen (Faktor aus eigenen Ladungen zu Hause)
+      let auto = '';
+      const applyWork = () => {
+        if (!mode || !document.getElementById('lbForm') || document.getElementById('lbForm').hidden) return;
+        if (mode.value === 'WORK' && (kwh.value === '' || kwh.value === auto)) {
+          const f = lossFactor();
+          auto = (Math.round(p.kwh * f.factor * 10) / 10).toFixed(1);
+          kwh.value = auto;
+          if (note) note.value = `Akku +${nf(p.kwh, 1)} kWh (OBD) · Netz geschätzt ×${nf(f.factor, 2)}`;
+          kwh.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (mode.value !== 'WORK' && auto && kwh.value === auto) {
+          kwh.value = ''; auto = '';
+          if (note) note.value = `Akku +${nf(p.kwh, 1)} kWh (OBD)`;
+          kwh.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      };
+      kwh.addEventListener('input', (ev) => {                       // von Hand geändert → keine Schätzung mehr
+        if (ev.isTrusted && auto && kwh.value !== auto) { auto = ''; if (note) note.value = note.value.replace(/ · Netz geschätzt ×[\d,]+$/, ''); }
+      });
+      if (mode) { mode.addEventListener('change', applyWork); setTimeout(applyWork, 0); }
+      if (!mode || mode.value !== 'WORK') setTimeout(() => kwh.focus(), 400);
     }
     // Erst beim Speichern als erledigt markieren
     const form = document.getElementById('lbForm');

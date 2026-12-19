@@ -1,5 +1,5 @@
 // Offline-Cache für den Ioniq Laderechner
-const CACHE = 'ioniq-laden-v29';
+const CACHE = 'ioniq-laden-v30';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'qrcode.js', 'obd.js', 'obd.css', 'layout.js', 'layout.css'];
 
 self.addEventListener('install', (e) => {
