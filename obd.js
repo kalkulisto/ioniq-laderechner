@@ -220,6 +220,31 @@
   const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
   const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
 
+  // ---------- Klima: Innenraum- und Außentemperatur ----------
+  // Klima-Steuergerät 7B3, Anfrage 220100. Mit zwei Messungen (kalt/warm, 19.12.2026) abgeglichen:
+  // Byte 8 = Innenraum, Byte 9 = Außen, je ÷ 2 − 40 °C. (Byte 3 = Soll-Temperatur, 10 = weiterer Fühler.)
+  // Nur lesen, wenn das Auto wach ist; höchstens alle 30 s, nach einem Fehlschlag erst nach 5 min wieder.
+  let hvacAt = 0, hvacFailAt = 0;
+  function decodeHvac(b) {
+    if (b.length < 11 || b[0] !== 0x62 || b[1] !== 0x01) throw new Error('220100: unerwartete Antwort');
+    const inside = b[8] / 2 - 40, outside = b[9] / 2 - 40;
+    if (inside < -40 || inside > 70 || outside < -40 || outside > 70) throw new Error('220100: Werte unplausibel');
+    return { inside, outside, at: Date.now() };
+  }
+  async function readHvac() {
+    if (Date.now() - hvacAt < 30000 || Date.now() - hvacFailAt < 300000) return;
+    hvacAt = Date.now();
+    try {
+      await send('ATSH7B3');
+      D.hvac = decodeHvac(await query('220100'));
+    } catch (e) {
+      D.hvac = null; hvacFailAt = Date.now();
+      log('info', 'Klima nicht lesbar: ' + e.message);
+    } finally {
+      try { await send('ATSH7E4'); } catch (_) {}                  // immer zurück zum Akku-Steuergerät
+    }
+  }
+
   // ---------- 12-V-Batterie in Ruhe ----------
   // ATRV misst der Adapter selbst an der OBD-Buchse – auch bei ausgeschaltetem Auto.
   // Aussagekräftig ist nur die Ruhespannung: Auto aus (Akku-Steuergerät schläft) und
@@ -330,6 +355,7 @@
     try { D.d1 = decode2101(await query('2101')); } catch (e) { D.d1 = null; log('err', '✕ ' + e.message); }
     try { D.d5 = decode2105(await query('2105')); } catch (e) { D.d5 = null; log('err', '✕ ' + e.message); }
     if (D.d1) { try { D.km = await readOdo(); } catch (e) { log('err', '✕ km: ' + e.message); } }
+    if (D.d1) await readHvac(); else D.hvac = null;
     if (D.d1 && cellsOpen) { try { await readCells(); } catch (e) { cellsErr = e.message; log('err', '✕ Zellen: ' + e.message); } }
     try { await read12V(); } catch (e) { log('err', '✕ 12 V: ' + e.message); }
     D.at = new Date();
@@ -380,6 +406,7 @@
       h += tile(charging ? 'Ladeleistung' : 'Leistung', nf(Math.abs(p), 2), 'kW', charging ? 'lädt' : (p > 0.05 ? 'Verbrauch' : 'Stand'), charging ? 'obd-pos' : '');
       h += tile('Akku-Gesundheit', c.soh != null ? nf(c.soh) : '–', '%', c.sohWorstCell ? `schwächste Zelle Nr. ${c.sohWorstCell}` : '');
       h += tile('Akkutemperatur', nf(a.tAvg), '°C', `${a.tMin} … ${a.tMax} °C`);
+      if (D.hvac) { h += tile('Innenraum', nf(D.hvac.inside), '°C', 'Klima-Steuergerät'); h += tile('Außentemperatur', nf(D.hvac.outside), '°C', ''); }
       h += tile('Spannung', nf(a.volt), 'V', `Strom ${nf(a.amp)} A`);
       const delta = Math.round((a.cellMax - a.cellMin) * 1000);
       h += tile('Zellen', nf(a.cellMax, 2), 'V', `min ${nf(a.cellMin, 2)} V · Δ ${delta} mV`, delta > 40 ? 'obd-warn' : '');

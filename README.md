@@ -216,6 +216,7 @@ Wege:
 | **Leistung / Ladeleistung** | Spannung × Strom. Grün „lädt“ beim Laden, sonst Verbrauch. Im Stand ca. 0,2 kW Grundlast |
 | **Akku-Gesundheit (SoH)** | vom Auto gemeldet. Hyundai hält eine Reserve zurück, daher lange 100 %. Dazu die Zelle mit der stärksten Alterung |
 | **Akkutemperatur** | Mittel und Spanne der Modultemperaturen |
+| **Innenraum / Außentemperatur** | vom Klima-Steuergerät, nur wenn das Auto auf „Ready“ ist (höchstens alle 30 s gelesen). Beim kalt stehenden Auto ist der Innenraum etwa so kalt wie draußen. Fehlt die Kachel, antwortet das Klima-Steuergerät nicht |
 | **Spannung / Strom** | Akkuspannung (ca. 96 × Zellspannung), Strom (− = Laden) |
 | **Zellen** | höchste / niedrigste Zellspannung und Unterschied in mV. Unter ~20 mV = gut ausbalanciert; > 40 mV wird gelb |
 | **12-V-Batterie** | bei „Ready“ die **Ladespannung** (13,5–14,6 V normal), sagt nichts über den Zustand. Dahinter der letzte Ruhewert |
@@ -477,7 +478,23 @@ Antwortet 2101 (Auto wach), wird nur der Wachzeitpunkt gemerkt (`nils-obd-awake`
 **Ruhespannung** gespeichert (`nils-obd-12v`, max. 60 Werte / 90 Tage). Bei schlafendem Auto werden
 alte Akkuwerte verworfen und km nicht abgefragt.
 
-**Noch nicht genutzt, laut Community vorhanden:** Klima/Innenraum (7B3), Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VMCU/MCU), Fehlercodes.
+**Klima (7B3, `220100`, Antwort `62 01 …`, 38 Bytes)** – mit zwei Messungen am 19.12.2026 abgeglichen
+(kalt: Innen 9,0 °C, Außen 7,5 °C bei Tacho 7 °C; nach Fahrt: Innen 21,5 °C, Außen 6,5 °C):
+
+| Byte | Wert | Umrechnung |
+|---|---|---|
+| 8 | Innenraumtemperatur | ÷ 2 − 40 °C |
+| 9 | Außentemperatur | ÷ 2 − 40 °C |
+| 10 | weiterer Fühler (blieb kalt: 9,0 → 8,5 °C) | ÷ 2 − 40 °C – ungenutzt |
+| 3 | vermutlich Soll-Temperatur (23 °C, unverändert) | ÷ 2 − 40 °C – ungenutzt |
+| 4 | `50`, blieb gleich – **keine** Luftfeuchtigkeit | – |
+| 28–31 | wärmer nach Fahrt (Lüftungsdüsen?) | ungeklärt |
+
+Ablauf wie beim Kilometerstand: `ATSH7B3` → `220100` → immer zurück `ATSH7E4`. Nur wenn der Akku antwortet (Auto wach);
+höchstens alle 30 s; nach einem Fehlschlag (z. B. `NO DATA`) erst nach 5 min wieder – die Kachel entfällt dann.
+Nur in `obd.js` (Android Auto liest das Klima nicht).
+
+**Noch nicht genutzt, laut Community vorhanden:** Bordladegerät AC-Seite, Reifendruck (7A0), Fahrdaten (VMCU/MCU), Fehlercodes.
 
 ## Lade-Erkennung & Kilometerstand
 
@@ -511,7 +528,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 - Bordladegerät (AC-Seite) auslesen → Wallbox-kWh ohne Abtippen
 - Ehrlicher SoH aus Δ kWh ÷ Δ BMS-SoC über viele Ladungen
 - Zellen-Verlauf als Diagramm (Daten werden schon gesammelt)
-- Heizleistung/Winterverbrauch, Reifendruck, Fehlercodes
+- Heizleistung/Winterverbrauch (Klima-Bytes 28–31 klären), Reifendruck, Fehlercodes
 - Bildschirm wach halten im Live-Modus
 - Android Auto: Verbrauch kWh/100 km der Fahrt (braucht km), Abstimmung mit der Handy-App (nur eine Verbindung),
   Schnappschuss für die Lade-Erkennung beim Start/Ende von Android Auto
@@ -521,6 +538,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 
 | Datum | Änderung |
 |---|---|
+| 19.12.2026 | **Innenraum- und Außentemperatur** (Klima-Steuergerät 7B3) als Kacheln im Akku-Reiter |
 | 19.12.2026 | **Layout:** Uhrzeit-Karte nur im Laden-Reiter · **ein** Ladestand: beim Laden zeigt der Laderechner den echten Wert aus dem Auto (Balken, kWh, Fertig-Zeit), die Auto-Karte wird schmal · Ladebuch: Ladungsliste (5) oben, Statistik darunter |
 | 19.12.2026 | **Review-Fixes:** Zell-Fehler ohne Endlos-Pop-ups (ein Versuch beim Aufklappen, Fehler als Text) · Neulesen beim Zurückkehren in die App · Warnung bei weiterer Ladung/Fahrt nach erkannter Ladung und Kasten „Ladung nicht erkannt“ · Kilometerzähler-Warnung vor dem Überlauf bei 65.535 · „Kopieren“ ohne Pop-up · 12-V-Standzeit als „max.“ |
 | 19.12.2026 | MIT-Lizenz, Hinweis für andere Ioniq-Fahrer |
