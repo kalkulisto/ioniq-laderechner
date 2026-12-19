@@ -112,6 +112,8 @@ Ein **blauer Punkt** am Reiter zeigt eine erkannte, noch nicht eingetragene Ladu
 Verbinden / ▶ Live / Trennen, Kacheln mit allen Akkuwerten, zuklappbar
 **„Lebenszeit & Kilometer“**, **„Zellen (96)“** und **„Rohdaten & Log“** (Hex-Antworten, Log, eigene Befehle, Kopieren).
 **Live** liest etwa alle 3 Sekunden neu (die Zellen nur, wenn „Zellen“ aufgeklappt ist).
+Kommst du in die App zurück und die Verbindung steht noch, liest Nils von selbst neu (wenn die Werte älter als 30 s sind).
+Klappt das Lesen der Zellen nicht, steht der Grund als Text in der Karte – „Zellen lesen“ versucht es erneut.
 
 ### 📒 Ladebuch
 
@@ -146,7 +148,8 @@ Formular, Statistik, Monatsübersicht, Verbrauch, Liste, CSV, Google-Sheet-Verbi
 | Situation | Ergebnis |
 |---|---|
 | Vor und nach jeder Ladung kurz Nils geöffnet | ✅ jede Ladung einzeln erkannt |
-| Laden → Fahren → (Laden), App erst abends | ❌ kein Vorschlag (Laden und Rekuperation vermischt) → von Hand eintragen |
+| Laden → Fahren → (Laden), App erst abends | ❌ kein Vorschlag (Laden und Rekuperation vermischt) – dafür erscheint der Kasten **„Ladung nicht erkannt“** → von Hand eintragen, dann **Verstanden** |
+| Ladung erkannt, danach gefahren oder nochmal geladen, bevor du sie speicherst | ⚠️ Im blauen Kasten steht eine Warnung – die weitere Ladung trägst du von Hand ein |
 | Zwei Ladungen ohne Fahrt dazwischen | ⚠️ ein Vorschlag mit beiden zusammen |
 | Auto zwischendurch länger auf „Ready“ | ⚠️ Dauer etwas zu lang (Wachzeit zählt mit) |
 
@@ -442,10 +445,19 @@ leerer Service-Liste den Android-GATT-Cache (`discoverServices`).
 **2102 / 2103 / 2104 (BMS, je 32 Zellen):** Bytes 6–37 = Zellen 1–32 / 33–64 / 65–96, je ÷ 50 V
 (20-mV-Auflösung). Plausibilität 2,5–4,3 V; Selbsttest gegen 2101 Byte 25/27 (max./min.). Gelesen beim Aufklappen,
 mit „Zellen lesen“ oder im Live-Modus bei aufgeklapptem Bereich. Ein Schnappschuss je Tag (mV-Werte + SoC) wird gespeichert.
-*Erstmals mit echten Daten prüfen: „✓ passt zu BMS“ muss erscheinen.*
+*Mit echten Daten geprüft (16.12.2026): „✓ passt zu BMS“.*
+Beim Aufklappen gibt es genau **einen** automatischen Versuch (`cellsTried`); Fehler stehen als Text in der Karte (`cellsErr`), ohne Pop-up.
+
+**Kilometer-Zähler am Anschlag:** `0131` reicht nur bis 65.535. Ab 64.000 warnt die Kachel („läuft in x km über“).
+Der Überlauf wird als Sprung auf kleine Werte erkannt (Versatz + 65.536). Bleibt der Zähler stattdessen **bei 65.535 stehen**
+(`sat`), zeigt die Kachel eine Warnung und es werden keine km mehr ins Ladebuch übernommen. Ob der Ioniq überläuft oder
+stehen bleibt, ist offen – erst bei ≈ 65.535 km (voraussichtlich im Frühjahr 2027) sichtbar.
 
 **Kilometer:** `ATSH7DF` → `0131` (Strecke seit Fehlercode-Löschung, km = A·256 + B) → zurück `ATSH7E4`.
 Bei Nils identisch mit dem Tacho (59.949 km am 15.12.2026).
+
+**12 V:** Die angezeigte Standzeit („nach max. x h Stand“) rechnet ab dem letzten Mal, dass die App das Auto wach gesehen hat –
+fährst du ohne App, ist die echte Standzeit kürzer (daher „max.“).
 
 **12 V:** `ATRV` bei jedem Lesen (misst der Adapter selbst, geht auch bei ausgeschaltetem Auto).
 Antwortet 2101 (Auto wach), wird nur der Wachzeitpunkt gemerkt (`nils-obd-awake`). Antwortet 2101 nicht
@@ -466,6 +478,10 @@ alte Akkuwerte verworfen und km nicht abgefragt.
   - lädt gerade → Anker bleibt, Anzeige „Ladung läuft“;
   - nichts passiert → Anker auffrischen.
 - Ein Vorschlag bleibt bis Speichern/Verwerfen stehen; danach wird der aktuelle Stand zum Anker.
+  Ist seitdem gefahren (> 0,5 kWh entladen) oder erneut geladen (≥ 0,5 kWh) worden, zeigt der Kasten eine Warnung.
+- **Gemischt** (`nils-obd-mixed`): Wurde zwischen Anker und jetzt geladen **und** gefahren und ist der Ladestand gestiegen
+  (> 2 %), lässt sich keine Ladung ableiten → Kasten „Ladung nicht erkannt“ im Laden-Reiter, bis **Verstanden** oder
+  Speichern/Verwerfen eines Vorschlags ihn löscht.
 - „Ins Ladebuch“: öffnet das normale Formular, setzt Datum, Start/Ende, Dauer, km, Notiz „Akku +x kWh (OBD)“,
   kWh leer (Platzhalter „Wallbox-kWh“); Durchschnitt > 11 kW → Art „DC 50“.
 - **Schätzung Arbeit:** Steht/wechselt die Art auf `WORK` und ist kWh leer (oder noch der Schätzwert), setzt
@@ -485,7 +501,6 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 - Ehrlicher SoH aus Δ kWh ÷ Δ BMS-SoC über viele Ladungen
 - Zellen-Verlauf als Diagramm (Daten werden schon gesammelt)
 - Heizleistung/Winterverbrauch, Reifendruck, Fehlercodes
-- Sichtbarer Hinweis, wenn Laden und Fahren vermischt sind
 - Bildschirm wach halten im Live-Modus; Uhrzeit-Karte kompakter
 - Android Auto: Verbrauch kWh/100 km der Fahrt (braucht km), Abstimmung mit der Handy-App (nur eine Verbindung),
   Schnappschuss für die Lade-Erkennung beim Start/Ende von Android Auto
@@ -495,6 +510,7 @@ alte Akkuwerte verworfen und km nicht abgefragt.
 
 | Datum | Änderung |
 |---|---|
+| 19.12.2026 | **Review-Fixes:** Zell-Fehler ohne Endlos-Pop-ups (ein Versuch beim Aufklappen, Fehler als Text) · Neulesen beim Zurückkehren in die App · Warnung bei weiterer Ladung/Fahrt nach erkannter Ladung und Kasten „Ladung nicht erkannt“ · Kilometerzähler-Warnung vor dem Überlauf bei 65.535 · „Kopieren“ ohne Pop-up · 12-V-Standzeit als „max.“ |
 | 19.12.2026 | MIT-Lizenz, Hinweis für andere Ioniq-Fahrer |
 | 19.12.2026 | Ladebuch **Arbeit**: kWh automatisch geschätzt aus Akku-kWh × eigenem Ladeverlust von zu Hause |
 | 15.12.2026 | **Android-App** (Capacitor) mit nativem Bluetooth; APK-Build per GitHub Action |

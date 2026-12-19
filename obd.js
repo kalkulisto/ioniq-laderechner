@@ -203,7 +203,7 @@
     }
     o.last = raw;
     try { localStorage.setItem(ODO_KEY, JSON.stringify(o)); } catch (_) {}
-    return { raw, km: raw + o.offset, calibrated: !!o.calibrated };
+    return { raw, km: raw + o.offset, calibrated: !!o.calibrated, sat: raw >= 65535 };
   }
   function calibrateOdo() {
     if (!D.km) return;
@@ -212,7 +212,7 @@
     if (!(t > 0)) return;
     const o = { offset: t - D.km.raw, last: D.km.raw, calibrated: true };
     try { localStorage.setItem(ODO_KEY, JSON.stringify(o)); } catch (_) {}
-    D.km = { raw: D.km.raw, km: t, calibrated: true };
+    D.km = { raw: D.km.raw, km: t, calibrated: true, sat: D.km.sat };
     log('info', `Kilometer abgeglichen: Versatz ${o.offset} km`);
     renderDash();
   }
@@ -252,14 +252,14 @@
   function rest12Text(r) {
     const d = new Date(r.at), today = new Date().toDateString() === d.toDateString();
     return (today ? 'heute ' : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ') +
-      d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + (r.restH != null ? ` · nach ${nf(r.restH, 0)} h Stand` : '');
+      d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + (r.restH != null ? ` · nach max. ${nf(r.restH, 0)} h Stand` : '');
   }
 
   // ---------- Zell-Übersicht (96 Zellen) ----------
   // 2102 / 2103 / 2104 liefern je 32 Zellspannungen (÷ 50 V) ab Byte 6.
   // Selbsttest: höchste/niedrigste Zelle müssen zu 2101 (Byte 25–28) passen.
   const CELL_KEY = 'nils-obd-cells';
-  let cellsOpen = false, cellSel = null;
+  let cellsOpen = false, cellSel = null, cellsErr = null, cellsTried = false;
   function decodeCells(b, pid) {
     if (b.length < 38 || b[0] !== 0x61 || b[1] !== parseInt(pid.slice(2), 16)) throw new Error(pid + ': unerwartete Antwort');
     const v = b.slice(6, 38).map((x) => x / 50);
@@ -272,6 +272,7 @@
     const max = Math.max(...all), min = Math.min(...all);
     const check = D.d1 ? (Math.abs(max - D.d1.cellMax) < 0.011 && Math.abs(min - D.d1.cellMin) < 0.011) : null;
     D.cells = { v: all, at: Date.now(), check };
+    cellsErr = null;
     // je Tag einen Schnappschuss behalten (für den Verlauf)
     const hist = load(CELL_KEY) || [];
     const day = new Date().toDateString();
@@ -296,7 +297,8 @@
     return { days: hist.length, avg: ds.reduce((a, b) => a + b, 0) / ds.length };
   }
   function renderCells() {
-    if (!D.cells) return `<p class="obd-hint">Antippen von „Zellen lesen“ holt alle 96 Zellspannungen (Auto auf „Ready“).</p>`;
+    if (!D.cells) return `<p class="obd-hint">Antippen von „Zellen lesen“ holt alle 96 Zellspannungen (Auto auf „Ready“).</p>` +
+      (cellsErr ? `<p class="obd-hint obd-warn" style="margin-top:.375rem">⚠ Zellen lesen fehlgeschlagen: ${cellsErr}</p>` : '');
     const v = D.cells.v, mean = v.reduce((a, b) => a + b, 0) / v.length;
     const max = Math.max(...v), min = Math.min(...v);
     let h = `<div class="obd-tiles" style="margin-bottom:.625rem">
@@ -316,6 +318,7 @@
         (t ? ` · Ø ${t.avg > 0 ? '+' : ''}${nf(t.avg, 1)} mV über ${t.days} Tage` : '');
     }
     h += `<div class="obd-hint" style="margin-top:.5rem">${info}</div>`;
+    if (cellsErr) h += `<div class="obd-hint obd-warn" style="margin-top:.375rem">⚠ Letzter Versuch fehlgeschlagen: ${cellsErr}</div>`;
     h += `<div class="obd-hint" style="margin-top:.375rem;font-size:11px">
       <span style="color:#5DCAA5">■</span> ±1 Stufe (20 mV) · <span style="color:#FAC775">■</span> 2 Stufen darunter · <span style="color:#E24B4A">■</span> mehr ·
       Stand ${new Date(D.cells.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
@@ -327,7 +330,7 @@
     try { D.d1 = decode2101(await query('2101')); } catch (e) { D.d1 = null; log('err', '✕ ' + e.message); }
     try { D.d5 = decode2105(await query('2105')); } catch (e) { D.d5 = null; log('err', '✕ ' + e.message); }
     if (D.d1) { try { D.km = await readOdo(); } catch (e) { log('err', '✕ km: ' + e.message); } }
-    if (D.d1 && cellsOpen) { try { await readCells(); } catch (e) { log('err', '✕ Zellen: ' + e.message); } }
+    if (D.d1 && cellsOpen) { try { await readCells(); } catch (e) { cellsErr = e.message; log('err', '✕ Zellen: ' + e.message); } }
     try { await read12V(); } catch (e) { log('err', '✕ 12 V: ' + e.message); }
     D.at = new Date();
     renderDash();
@@ -345,6 +348,13 @@
       <div class="val ${q.cls}">${nf(r.v)}<small>V</small></div><div class="sub">${q.ic} ${q.t} · ${rest12Text(r)}</div></div>`; }
     return `<div class="obd-tile" style="grid-column:1/-1"><div class="lbl">12-V-Batterie</div>
       <div class="val">${nf(D.v12)}<small>V</small></div><div class="sub">Ruhewert erst nach ${MIN_REST_H} h Standzeit</div></div>`;
+  }
+
+  // Der Zähler (0131) reicht nur bis 65.535 km: kurz davor warnen, am Anschlag keine km mehr ins Ladebuch
+  function odoSub(k) {
+    if (k.sat) return '⚠ Zähler steht am Maximum (65.535) und zählt nicht weiter – km werden nicht mehr ins Ladebuch übernommen';
+    if (k.raw >= 64000) return `⚠ Zähler läuft in ${nf(65535 - k.raw, 0)} km über – danach den Abgleich prüfen · antippen zum Ändern`;
+    return k.calibrated ? 'mit Tacho abgeglichen · antippen zum Ändern' : '⚠ noch nicht mit Tacho abgeglichen – antippen';
   }
 
   function renderDash() {
@@ -383,7 +393,7 @@
       h += tile('Betriebszeit', nf(a.hours, 0), 'h', '');
       if (D.km) h += `<div class="obd-tile" id="obdOdoTile" style="grid-column:1/-1;cursor:pointer"><div class="lbl">Kilometerstand</div>
         <div class="val">${nf(D.km.km, 0)}<small>km</small></div>
-        <div class="sub">${D.km.calibrated ? 'mit Tacho abgeglichen · antippen zum Ändern' : '⚠ noch nicht mit Tacho abgeglichen – antippen'}</div></div>`;
+        <div class="sub ${D.km.sat || D.km.raw >= 64000 ? 'obd-warn' : ''}">${odoSub(D.km)}</div></div>`;
     }
     h += a ? '</div></details>' : '</div>';
     if (a) h += `<details class="obd-fold" id="obdCells"${cellsOpen ? ' open' : ''}><summary>Zellen (96)</summary>
@@ -397,10 +407,15 @@
     if (life) life.ontoggle = () => { lifeOpen = life.open; };
     const cd = $('obdCells');
     if (cd) {
-      cd.ontoggle = () => { cellsOpen = cd.open; if (cd.open && !D.cells && chan) $('obdCellsRead').click(); };
+      // Beim Aufklappen genau ein Versuch – sonst startet jedes Neuzeichnen (Toggle-Ereignis) den nächsten
+      cd.ontoggle = () => {
+        cellsOpen = cd.open;
+        if (!cd.open) cellsTried = false;
+        else if (!D.cells && chan && !cellsTried) { cellsTried = true; $('obdCellsRead').click(); }
+      };
       $('obdCellsRead').onclick = async () => {
         const b = $('obdCellsRead'); b.disabled = true; b.textContent = 'Lese…';
-        try { await readCells(); } catch (e) { log('err', '✕ Zellen: ' + e.message); alert('Zellen: ' + e.message); }
+        try { await readCells(); } catch (e) { cellsErr = e.message; log('err', '✕ Zellen: ' + e.message); }
         renderDash();
       };
       $('obdCellsBody').onclick = (e) => {
@@ -474,14 +489,14 @@
   // (Zähler „entladen“ fast unverändert), war dazwischen eine Ladung.
   // Die BMS-Betriebszeit läuft nur, wenn das Auto wach ist – Fahrt oder Laden –
   // und liefert so die Ladedauer, auch wenn das Handy nicht dabei war.
-  const ANCHOR_KEY = 'nils-obd-anchor', PENDING_KEY = 'nils-obd-pending';
+  const ANCHOR_KEY = 'nils-obd-anchor', PENDING_KEY = 'nils-obd-pending', MIXED_KEY = 'nils-obd-mixed';
   const MIN_CHARGE_KWH = 0.5, MAX_DRIVE_KWH = 0.5;
 
   function snapshot() {
     if (!D.d1 || !D.d5) return null;
     return { at: Date.now(), soc: D.d5.socDisplay, socBms: D.d1.socBms,
              kc: D.d1.kwhCharged, kd: D.d1.kwhDischarged, h: D.d1.hours,
-             km: D.km && D.km.calibrated ? D.km.km : null };
+             km: D.km && D.km.calibrated && !D.km.sat ? D.km.km : null };
   }
 
   function trackCharge() {
@@ -495,7 +510,10 @@
     const charging = D.d1.power < -0.3;
     if (dD > MAX_DRIVE_KWH) {
       // gefahren – falls vorher geladen wurde, lässt sich das nicht sauber trennen
-      if (dC >= MIN_CHARGE_KWH && cur.soc > anchor.soc + 2) log('info', 'Ladung + Fahrt seit letzter Verbindung – bitte von Hand eintragen');
+      if (dC >= MIN_CHARGE_KWH && cur.soc > anchor.soc + 2) {
+        log('info', 'Ladung + Fahrt seit letzter Verbindung – bitte von Hand eintragen');
+        store(MIXED_KEY, { at: Date.now(), from: anchor.at });
+      }
       store(ANCHOR_KEY, cur);
     } else if (dC >= MIN_CHARGE_KWH && !charging) {
       store(PENDING_KEY, { start: anchor, end: cur, kwh: dC, hours: Math.max(0, cur.h - anchor.h) });
@@ -512,11 +530,14 @@
     const el = $('obdCharge');
     const p = load(PENDING_KEY);
     if (p) {
+      const cur = snapshot();
+      const moved = !!cur && (cur.kd - p.end.kd > MAX_DRIVE_KWH || cur.kc - p.end.kc >= MIN_CHARGE_KWH);
       el.innerHTML = `
         <div class="obd-tile" style="border-color:#2563eb;margin-bottom:.875rem">
           <div class="lbl">Ladung erkannt</div>
           <div class="val">${Math.round(p.start.soc)} → ${Math.round(p.end.soc)}<small>%</small></div>
           <div class="sub">+${nf(p.kwh, 1)} kWh im Akku · Dauer ca. ${fmtDur(p.hours)} · ${new Date(p.end.at).toLocaleDateString('de-DE')}</div>
+          ${moved ? '<div class="sub obd-warn" style="margin-top:.5rem">⚠ Seit dieser Ladung wurde gefahren oder geladen. Weitere Ladungen bitte von Hand eintragen – sonst gehen sie verloren.</div>' : ''}
           <div class="obd-row" style="margin:.75rem 0 0">
             <button type="button" class="obd-btn primary" id="obdToLog">Ins Ladebuch</button>
             <button type="button" class="obd-btn small" id="obdDiscard">Verwerfen</button>
@@ -528,16 +549,22 @@
       return;
     }
     if (window.NilsTabs) window.NilsTabs.badge('laden', false);
-    const a = load(ANCHOR_KEY);
-    if (a && D.d1 && D.d1.power < -0.3 && D.d1.kwhCharged - a.kc >= 0.1) {
-      el.innerHTML = `<p class="obd-hint" style="margin-bottom:.875rem">🔌 Ladung läuft seit ${Math.round(a.soc)} % · +${nf(D.d1.kwhCharged - a.kc, 1)} kWh im Akku</p>`;
-    } else el.innerHTML = '';
+    const a = load(ANCHOR_KEY), mixed = load(MIXED_KEY);
+    let html = '';
+    if (mixed) html += `<div class="obd-tile" style="border-color:#d98714;margin-bottom:.875rem"><div class="lbl">Ladung nicht erkannt</div>
+        <div class="sub obd-warn">⚠ Seit ${new Date(mixed.from).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} wurde geladen <b>und</b> gefahren. Das lässt sich nicht trennen – bitte die Ladung von Hand im Ladebuch eintragen.</div>
+        <div class="obd-row" style="margin:.75rem 0 0"><button type="button" class="obd-btn small" id="obdMixedOk">Verstanden</button></div></div>`;
+    if (a && D.d1 && D.d1.power < -0.3 && D.d1.kwhCharged - a.kc >= 0.1)
+      html += `<p class="obd-hint" style="margin-bottom:.875rem">🔌 Ladung läuft seit ${Math.round(a.soc)} % · +${nf(D.d1.kwhCharged - a.kc, 1)} kWh im Akku</p>`;
+    el.innerHTML = html;
+    const ok = $('obdMixedOk'); if (ok) ok.onclick = () => { store(MIXED_KEY, null); renderCharge(); };
   }
 
   // Vorschlag erledigt: aktueller Stand wird neuer Anker
   function finishPending() {
     const p = load(PENDING_KEY);
     store(PENDING_KEY, null);
+    store(MIXED_KEY, null);
     store(ANCHOR_KEY, snapshot() || (p && p.end));
     renderCharge();
   }
@@ -622,7 +649,7 @@
 
   // ---------- Verbindung ----------
   function onDisconnected() {
-    chan = null; initialized = false;
+    chan = null; initialized = false; cellsTried = false;
     log('info', 'Verbindung getrennt');
     if (!connecting) setStatus('off', 'Nicht verbunden');
   }
@@ -715,7 +742,8 @@
       const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
       ta.select(); document.execCommand('copy'); ta.remove();
     }
-    alert('Kopiert – jetzt im Claude-Chat einfügen.');
+    log('info', 'Rohdaten und Log in die Zwischenablage kopiert');
+    const cb = $('obdCopy'); cb.textContent = '✓ Kopiert'; setTimeout(() => { cb.textContent = 'Kopieren'; }, 2000);
   };
   setStatus('off', 'Nicht verbunden');
   renderCharge();
@@ -729,7 +757,15 @@
     autoBusy = true;
     try { log('info', 'Automatisch verbinden…'); await connect(); } finally { autoBusy = false; }
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) autoConnect(); });
+  // Steht die Verbindung noch, nach dem Zurückkehren neu lesen (Daten älter als 30 s)
+  let refreshing = false;
+  async function refreshIfStale() {
+    if (!chan || connecting || refreshing || live) return;
+    if (D.at && Date.now() - D.at.getTime() < 30000) return;
+    refreshing = true;
+    try { await readAll(); } catch (e) { log('err', '✕ ' + e.message); } finally { refreshing = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoConnect(); refreshIfStale(); } });
 
   // BLE-Client erst in der App nachladen (die Web-Version braucht ihn nicht)
   const s = document.createElement('script');
