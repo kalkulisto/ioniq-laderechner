@@ -12,11 +12,17 @@
  *    - Zugriff: Jeder
  *    → Bereitstellen, die Web-App-URL (…/exec) kopieren.
  * 6. In der App unter Ladebuch → Google-Sheet-Verbindung URL + Token eintragen.
+ *
+ * Neu: Blatt "12V" (12-V-Ruhespannungen aus der Nils-App). Es wird beim ersten Senden von selbst angelegt.
+ * Nach dem Einfügen dieser Version: Bereitstellen → Bereitstellungen verwalten → Stift → Version
+ * "Neue Version" → Bereitstellen. Die URL bleibt gleich.
  */
 
 const TOKEN = 'HIER-EIGENES-PASSWORT-EINTRAGEN';
 const SHEET = 'Ladebuch';
 const HEADER = ['ID', 'Datum', 'Art', 'Start %', 'Ende %', 'kWh', '€/kWh', 'Kosten €', 'Dauer (Min)', 'Notiz', 'km-Stand'];
+const SHEET_V12 = '12V';
+const HEADER_V12 = ['ID (ms)', 'Zeit', 'Spannung V', 'Standzeit h'];
 const LABEL = { HOME: 'Zuhause', WORK: 'Arbeit', DC50: 'DC 50', HPC: 'HPC', AC: 'Zuhause' };
 
 function setup() {
@@ -61,6 +67,7 @@ function setup() {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.token !== TOKEN) return json_({ ok: false, error: 'Token falsch' });
+  if (p.action === 'v12') return json_({ ok: true, v12: listV12_() });
   const sh = getSheet_();
   const last = sh.getLastRow();
   const rows = last > 1 ? sh.getRange(2, 1, last - 1, HEADER.length).getValues() : [];
@@ -80,6 +87,7 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.token !== TOKEN) return json_({ ok: false, error: 'Token falsch' });
+    if (d.action === 'v12') { addV12_(d.entries || []); return json_({ ok: true }); }
     const sh = getSheet_();
     if (d.action === 'add') addEntry_(sh, d.entry);
     else if (d.action === 'bulk') (d.entries || []).forEach(x => addEntry_(sh, x));
@@ -104,6 +112,39 @@ function addEntry_(sh, x) {
     x.duration == null ? '' : x.duration, x.note || '',
     x.odo == null ? '' : x.odo
   ]]);
+}
+
+// ---- 12-V-Ruhespannungen (Blatt "12V") ----
+function getV12Sheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_V12);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_V12);
+    sh.getRange(1, 1, 1, HEADER_V12.length).setValues([HEADER_V12]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('0');
+    sh.getRange('B:B').setNumberFormat('dd.MM.yyyy HH:mm');
+    sh.getRange('C:C').setNumberFormat('0.0');
+    sh.setColumnWidth(1, 130); sh.setColumnWidth(2, 130);
+  }
+  return sh;
+}
+
+function listV12_() {
+  const sh = getV12Sheet_();
+  const last = sh.getLastRow();
+  const rows = last > 1 ? sh.getRange(2, 1, last - 1, HEADER_V12.length).getValues() : [];
+  return rows.filter(r => r[0] !== '' && r[2] !== '').map(r => ({ at: Number(r[0]), v: Number(r[2]), restH: r[3] === '' ? null : Number(r[3]) }));
+}
+
+function addV12_(entries) {
+  const sh = getV12Sheet_();
+  const last = sh.getLastRow();
+  const have = new Set(last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(Number(r[0]))) : []);
+  const rows = entries.filter(x => x && Number(x.at) && x.v != null && !have.has(String(Number(x.at))))
+    .sort((a, b) => a.at - b.at)
+    .map(x => [Number(x.at), new Date(Number(x.at)), Number(x.v), x.restH == null ? '' : Number(x.restH)]);
+  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, HEADER_V12.length).setValues(rows);
 }
 
 function findRow_(sh, id) {

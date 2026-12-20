@@ -251,6 +251,16 @@
   // seit mindestens 2 h nicht mehr wach (sonst Oberflächenladung vom Fahren/Laden).
   const V12_KEY = 'nils-obd-12v', AWAKE_KEY = 'nils-obd-awake';
   const MIN_REST_H = 2;
+  const MIN_GAP_H = 3, KEEP_DAYS = 180, MAX_ENTRIES = 400;   // Ruhewerte: höchstens alle 3 h einer
+  const SYNC_CFG_KEY = 'ioniq_vfl_ladebuch_sync_v1';          // gleiche Sheet-Verbindung wie das Ladebuch
+  let sync12At = 0, sync12State = '';                          // '' | 'ok' | 'old' (Apps-Script ohne 12-V-Blatt)
+  const thin12 = (h) => h.reduce((o, x) => { if (!o.length || x.at - o[o.length - 1].at >= MIN_GAP_H * 3600e3) o.push(x); return o; }, []);
+  const trim12 = (h) => h.filter((x) => Date.now() - x.at < KEEP_DAYS * 864e5).slice(-MAX_ENTRIES);
+  (function migrate12() {          // einmalig: die vielen Messungen der ersten Tage auf einen Wert je 3 h ausdünnen
+    if (load('nils-obd-12v-thin')) return;
+    const h = load(V12_KEY); if (h) store(V12_KEY, thin12(h));
+    store('nils-obd-12v-thin', 1);
+  })();
   function rate12(v) {
     if (v >= 12.6) return { t: 'voll, gesund', ic: '✅', cls: 'obd-pos' };
     if (v >= 12.4) return { t: 'in Ordnung', ic: '🙂', cls: '' };
@@ -267,12 +277,49 @@
     const awake = load(AWAKE_KEY);
     const restH = awake ? (Date.now() - awake) / 3600e3 : null;
     if (restH != null && restH < MIN_REST_H) { log('info', `12 V: ${v} V – erst ${nf(restH, 1)} h Standzeit, noch keine Ruhemessung`); return; }
-    const hist = (load(V12_KEY) || []).filter((x) => Date.now() - x.at < 90 * 864e5);
+    const hist = trim12(load(V12_KEY) || []);
+    const lastM = hist[hist.length - 1];
+    if (lastM && Date.now() - lastM.at < MIN_GAP_H * 3600e3) { log('info', `12 V in Ruhe: ${v} V (letzte gespeicherte Messung < ${MIN_GAP_H} h alt)`); return; }
     hist.push({ at: Date.now(), v, restH });
-    while (hist.length > 60) hist.shift();
     store(V12_KEY, hist);
     log('info', `12 V in Ruhe: ${v} V`);
+    sync12(true);
   }
+
+  // Abgleich mit dem Google-Sheet (Blatt „12V“): fehlende Werte hochladen, fehlende lokal ergänzen
+  // (z. B. nach Handywechsel). Braucht das aktualisierte Apps-Script (google-sheet/Ladebuch.gs).
+  async function sync12(force) {
+    let c = null; try { c = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}'); } catch (_) {}
+    if (!c || !c.url || !c.token || !navigator.onLine) return;
+    if (!force && Date.now() - sync12At < 60000) return;
+    sync12At = Date.now();
+    try {
+      const q = c.url + (c.url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(c.token) + '&action=v12';
+      const data = await (await fetch(q)).json();
+      if (!data.ok) throw new Error(data.error || 'Token falsch');
+      if (!Array.isArray(data.v12)) { sync12State = 'old'; renderDash(); return; }   // altes Apps-Script kennt „v12“ nicht
+      const remote = new Map(data.v12.map((x) => [Number(x.at), x]));
+      const local = load(V12_KEY) || [];
+      const up = local.filter((x) => !remote.has(x.at));
+      if (up.length) await fetch(c.url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ token: c.token, action: 'v12', entries: up }) });
+      const have = new Set(local.map((x) => x.at));
+      const down = data.v12.filter((x) => !have.has(Number(x.at))).map((x) => ({ at: Number(x.at), v: Number(x.v), restH: x.restH == null || x.restH === '' ? null : Number(x.restH) }))
+        .filter((x) => isFinite(x.at) && isFinite(x.v));
+      if (down.length) store(V12_KEY, trim12(local.concat(down).sort((a, b) => a.at - b.at)));
+      sync12State = 'ok';
+      if (down.length || up.length) renderDash();
+    } catch (e) { /* offline oder Sheet nicht erreichbar – nächstes Mal */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync12(); });
+  setTimeout(() => sync12(true), 4000);
+
+  // Letzter Akku-Stand: bleibt erhalten, auch wenn das Auto aus ist oder die App neu gestartet wurde
+  const LAST_KEY = 'nils-obd-last';
+  let LAST = load(LAST_KEY), lastSavedAt = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden && LAST) store(LAST_KEY, LAST); });
+  const whenText = (t) => { const d = new Date(t); return (new Date().toDateString() === d.toDateString() ? 'heute' : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })) +
+    ' ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
   function rest12() { const h = load(V12_KEY) || []; return h.length ? h[h.length - 1] : null; }
   function rest12Text(r) {
     const d = new Date(r.at), today = new Date().toDateString() === d.toDateString();
@@ -359,6 +406,10 @@
     if (D.d1 && cellsOpen) { try { await readCells(); } catch (e) { cellsErr = e.message; log('err', '✕ Zellen: ' + e.message); } }
     try { await read12V(); } catch (e) { log('err', '✕ 12 V: ' + e.message); }
     D.at = new Date();
+    if (D.d1 && D.d5) {
+      LAST = { at: Date.now(), d1: D.d1, d5: D.d5, km: D.km || null };
+      if (Date.now() - lastSavedAt > 10000) { lastSavedAt = Date.now(); store(LAST_KEY, LAST); }
+    }
     renderDash();
     trackCharge();
     document.dispatchEvent(new CustomEvent('nils-obd', { detail: { ...D } }));
@@ -404,7 +455,8 @@
         <text x="${L}" y="${H - 3}" font-size="8" fill="#94a3b8">${dd(t0)}</text>
         <text x="${W - R}" y="${H - 3}" font-size="8" fill="#94a3b8" text-anchor="end">${dd(h[h.length - 1].at)}</text>
       </svg>
-      <div class="sub">${h.length} Messungen · Tiefstwert ${nf(mn.v)} V (${dd(mn.at)})</div>${trend}</div>`;
+      <div class="sub">${h.length} Messungen · Tiefstwert ${nf(mn.v)} V (${dd(mn.at)})${sync12State === 'ok' ? ' · ☁ im Google-Sheet gesichert' : ''}</div>
+      ${sync12State === 'old' ? '<div class="sub obd-warn">⚠ Apps-Script im Sheet aktualisieren, damit die 12-V-Werte gesichert werden (siehe Anleitung)</div>' : ''}${trend}</div>`;
   }
 
   // Der Zähler (0131) reicht nur bis 65.535 km: kurz davor warnen, am Anschlag keine km mehr ins Ladebuch
@@ -415,18 +467,20 @@
   }
 
   function renderDash() {
-    const a = D.d1, c = D.d5 || {};
+    let a = D.d1, c = D.d5 || {}, km = D.km, hvac = D.hvac, old = false;
     const r12 = rest12();
+    if (!a && !D.d5 && LAST && LAST.d1) { a = LAST.d1; c = LAST.d5 || {}; km = LAST.km; hvac = null; old = true; }   // Auto aus / nicht verbunden
     if (!a && !D.d5) {
       if (D.v12 == null && !r12) return;
-      let h = '<div class="obd-tiles">' + tile12(r12) + chart12() + '</div>';
+      let h = '<div class="obd-tiles">' + (r12 || D.v12 != null ? tile12(r12) : '') + chart12() + '</div>';
       h += `<p class="obd-hint" style="margin-top:.75rem">Auto aus – Akku-Steuergerät schläft. Für Akkuwerte Auto auf „Ready“.</p>`;
-      h += `<div class="obd-stamp">Stand: ${D.at.toLocaleTimeString('de-DE')}</div>`;
+      if (D.at) h += `<div class="obd-stamp">Stand: ${D.at.toLocaleTimeString('de-DE')}</div>`;
       $('obdDash').innerHTML = h;
       renderQuick();
       return;
     }
-    let h = '<div class="obd-tiles">';
+    let h = old ? `<p class="obd-hint obd-warn" style="margin-bottom:.625rem">🕒 Zuletzt gelesen: ${whenText(LAST.at)} – keine Live-Werte. Für aktuelle Werte Auto auf „Ready“ und verbinden.</p>` : '';
+    h += '<div class="obd-tiles">';
     if (c.socDisplay != null) {
       h += `<div class="obd-tile hero"><div><div class="lbl">Ladestand</div><div class="val">${nf(c.socDisplay)}<small>%</small></div>
             <div class="sub">BMS ${a ? nf(a.socBms) + ' %' : '–'}</div></div>
@@ -434,31 +488,38 @@
     }
     if (a) {
       const p = a.power, charging = p < -0.05;
+      const delta = Math.round((a.cellMax - a.cellMin) * 1000);
+      if (old) {        // nur, was auch ohne Verbindung aussagekräftig ist (keine Momentanwerte wie Leistung, Spannung, Strom)
+        h += tile('Akku-Gesundheit', c.soh != null ? nf(c.soh) : '–', '%', c.sohWorstCell ? `schwächste Zelle Nr. ${c.sohWorstCell}` : '');
+        h += tile('Zellen', nf(a.cellMax, 2), 'V', `min ${nf(a.cellMin, 2)} V · Δ ${delta} mV`, delta > 40 ? 'obd-warn' : '');
+        h += tile('Isolation', a.iso, 'kΩ', a.iso >= 1000 ? 'bestens' : '');
+        if (r12 || D.v12 != null) h += tile12(r12);
+      } else {
       h += tile(charging ? 'Ladeleistung' : 'Leistung', nf(Math.abs(p), 2), 'kW', charging ? 'lädt' : (p > 0.05 ? 'Verbrauch' : 'Stand'), charging ? 'obd-pos' : '');
       h += tile('Akku-Gesundheit', c.soh != null ? nf(c.soh) : '–', '%', c.sohWorstCell ? `schwächste Zelle Nr. ${c.sohWorstCell}` : '');
       h += tile('Akkutemperatur', nf(a.tAvg), '°C', `${a.tMin} … ${a.tMax} °C`);
-      if (D.hvac) { h += tile('Innenraum', nf(D.hvac.inside), '°C', 'Klima-Steuergerät'); h += tile('Außentemperatur', nf(D.hvac.outside), '°C', ''); }
+      if (hvac) { h += tile('Innenraum', nf(hvac.inside), '°C', 'Klima-Steuergerät'); h += tile('Außentemperatur', nf(hvac.outside), '°C', ''); }
       h += tile('Spannung', nf(a.volt), 'V', `Strom ${nf(a.amp)} A`);
-      const delta = Math.round((a.cellMax - a.cellMin) * 1000);
       h += tile('Zellen', nf(a.cellMax, 2), 'V', `min ${nf(a.cellMin, 2)} V · Δ ${delta} mV`, delta > 40 ? 'obd-warn' : '');
       h += tile('12-V-Batterie', nf(a.aux), 'V', r12 ? `lädt · Ruhe ${nf(r12.v)} V ${rate12(r12.v).ic}` : 'wird gerade geladen');
       h += tile('Max. Laden', nf(a.maxCharge), 'kW', `Max. Entladen ${nf(a.maxDischarge)} kW`);
       h += tile('Isolation', a.iso, 'kΩ', a.iso >= 1000 ? 'bestens' : '');
+      }
       h += chart12();
       h += '</div><details class="obd-fold" id="obdLife"' + (lifeOpen ? ' open' : '') + '><summary>Lebenszeit &amp; Kilometer</summary><div class="obd-tiles">';
       h += tile('Geladen', nf(a.kwhCharged, 0), 'kWh', `${nf(a.ahCharged, 0)} Ah`);
       h += tile('Entladen', nf(a.kwhDischarged, 0), 'kWh', `${nf(a.ahDischarged, 0)} Ah`);
       h += tile('Vollzyklen', nf(a.kwhCharged / 28, 0), '', 'geladen ÷ 28 kWh');
       h += tile('Betriebszeit', nf(a.hours, 0), 'h', '');
-      if (D.km) h += `<div class="obd-tile" id="obdOdoTile" style="grid-column:1/-1;cursor:pointer"><div class="lbl">Kilometerstand</div>
-        <div class="val">${nf(D.km.km, 0)}<small>km</small></div>
-        <div class="sub ${D.km.sat || D.km.raw >= 64000 ? 'obd-warn' : ''}">${odoSub(D.km)}</div></div>`;
+      if (km) h += `<div class="obd-tile"${old ? '' : ' id="obdOdoTile" style="grid-column:1/-1;cursor:pointer"'}${old ? ' style="grid-column:1/-1"' : ''}><div class="lbl">Kilometerstand</div>
+        <div class="val">${nf(km.km, 0)}<small>km</small></div>
+        <div class="sub ${km.sat || km.raw >= 64000 ? 'obd-warn' : ''}">${old ? 'beim letzten Lesen' : odoSub(km)}</div></div>`;
     }
     h += a ? '</div></details>' : '</div>';
-    if (a) h += `<details class="obd-fold" id="obdCells"${cellsOpen ? ' open' : ''}><summary>Zellen (96)</summary>
+    if (a && !old) h += `<details class="obd-fold" id="obdCells"${cellsOpen ? ' open' : ''}><summary>Zellen (96)</summary>
       <div class="obd-row" style="margin-bottom:.625rem"><button type="button" class="obd-btn small" id="obdCellsRead">Zellen lesen</button></div>
       <div id="obdCellsBody">${renderCells()}</div></details>`;
-    h += `<div class="obd-stamp">Stand: ${D.at.toLocaleTimeString('de-DE')}${live ? ' · live' : ''}</div>`;
+    h += `<div class="obd-stamp">Stand: ${old ? whenText(LAST.at) : D.at.toLocaleTimeString('de-DE')}${live && !old ? ' · live' : ''}</div>`;
     $('obdDash').innerHTML = h;
     const odoT = $('obdOdoTile');
     if (odoT) odoT.onclick = calibrateOdo;
@@ -544,8 +605,9 @@
     if (!a || !c || !D.at) {
       const r = rest12();
       const v12 = r ? `<br>12 V in Ruhe: <b style="color:#e2e8f0">${nf(r.v)} V</b> ${rate12(r.v).ic} <span style="color:#64748b">(${rest12Text(r)})</span>` : '';
+      const lastTxt = LAST && LAST.d5 && LAST.d5.socDisplay != null ? `<br>Zuletzt: Ladestand <b style="color:#e2e8f0">${nf(LAST.d5.socDisplay)} %</b> <span style="color:#64748b">(${whenText(LAST.at)})</span>` : '';
       el.innerHTML = `<div class="lbl">Auto</div>
-        <div class="top"><div class="obd-hint">${busy ? 'Verbinde mit dem Adapter…' : connected ? 'Verbunden – Auto auf „Ready“ für Akkuwerte' : 'Nicht verbunden'}${v12}</div>
+        <div class="top"><div class="obd-hint">${busy ? 'Verbinde mit dem Adapter…' : connected ? 'Verbunden – Auto auf „Ready“ für Akkuwerte' : 'Nicht verbunden'}${lastTxt}${v12}</div>
         ${!connected && !busy ? '<button type="button" class="obd-btn small primary" id="obdQConnect">Verbinden</button>' : ''}</div>`;
     } else if (merged() || !liveCar()) {
       // Kompakt ohne große Zahl: während des Ladens zeigt der Laderechner den echten Ladestand,
@@ -889,6 +951,8 @@
     try { await readAll(); } catch (e) { log('err', '✕ ' + e.message); } finally { refreshing = false; }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoConnect(); refreshIfStale(); } });
+
+  if (LAST && LAST.d1) renderDash();        // gespeicherten Stand sofort zeigen (auch ohne Verbindung)
 
   // BLE-Client erst in der App nachladen (die Web-Version braucht ihn nicht)
   const s = document.createElement('script');
