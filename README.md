@@ -228,7 +228,7 @@ Wege:
 | **Geladen / Entladen** (Lebenszeit) | Summenzähler seit Auslieferung. „Geladen“ enthält Steckdose **und** Rekuperation |
 | **Vollzyklen** | Geladen ÷ 28 kWh |
 | **Betriebszeit** | Stunden, in denen der Akku wach war (Fahren, Laden, Ready) |
-| **Verbrauch (Lebenszeit)** | Entladen ÷ Kilometerstand × 100, in kWh / 100 km (z. B. 8.879 kWh ÷ 60.092 km = 14,8). Zeigt, was der Akku im Schnitt je 100 km **hergegeben** hat. **Rekuperation ist nicht abgezogen** – der Wert liegt deshalb über dem Verbrauch, den ein Bordcomputer als Netto-Wert anzeigt. Gut zum Vergleichen über die Zeit, nicht mit Herstellerangaben. Erscheint nur, wenn der Kilometerstand mit dem Tacho abgeglichen ist; ohne Verbindung mit dem letzten gespeicherten Stand |
+| **Verbrauch (Lebenszeit)** | Entladen ÷ Kilometerstand × 100, in kWh / 100 km (z. B. 8.879 kWh ÷ 60.092 km = 14,8). Zeigt, was der Akku im Schnitt je 100 km **hergegeben** hat (inkl. Heizung, Klima, 12-V-Bordnetz). **Näherung:** Rekuperation (würde den Wert senken) und Ladeverluste (würden ihn erhöhen, bei dir ca. 3 %) sind nicht eingerechnet; die Kachel nimmt an, dass sie sich grob ausgleichen. Gut zum Vergleichen über die Zeit, z. B. Sommer gegen Winter. Erscheint nur, wenn der Kilometerstand mit dem Tacho abgeglichen ist; ohne Verbindung mit dem letzten gespeicherten Stand |
 | **Kilometerstand** | aus OBD, mit Tacho abgeglichen |
 
 ### Zell-Übersicht
