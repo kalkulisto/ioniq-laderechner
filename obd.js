@@ -376,6 +376,37 @@
       <div class="val">${nf(D.v12)}<small>V</small></div><div class="sub">Ruhewert erst nach ${MIN_REST_H} h Standzeit</div></div>`;
   }
 
+  // Verlauf der 12-V-Ruhewerte (max. 90 Tage) als Kurve; ab 2 Messungen
+  function chart12() {
+    const h = load(V12_KEY) || [];
+    if (h.length < 2) return '';
+    const W = 300, H = 96, L = 30, R = 8, T = 8, B = 16;
+    const t0 = h[0].at, span = Math.max(h[h.length - 1].at - t0, 864e5);
+    const vs = h.map((x) => x.v), lo = Math.min(12.0, Math.min(...vs) - 0.1), hi = Math.max(13.0, Math.max(...vs) + 0.1);
+    const X = (t) => L + (t - t0) / span * (W - L - R), Y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+    const col = (v) => v >= 12.6 ? '#34d399' : v >= 12.4 ? '#cbd5e1' : '#fbbf24';
+    const ref = (v, c) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>` +
+      `<text x="${L - 3}" y="${Y(v) + 3}" text-anchor="end" font-size="8" fill="#94a3b8">${nf(v)}</text>`;
+    const dd = (t) => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    const line = h.map((x, i) => (i ? 'L' : 'M') + X(x.at).toFixed(1) + ' ' + Y(x.v).toFixed(1)).join(' ');
+    const dots = h.map((x) => `<circle cx="${X(x.at).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="2.6" fill="${col(x.v)}"/>`).join('');
+    const mn = h.reduce((a, b) => (b.v < a.v ? b : a));
+    let trend = '';
+    if (h.length >= 6) {
+      const avg = (a) => a.reduce((s2, x) => s2 + x.v, 0) / a.length;
+      const d = avg(h.slice(-3)) - avg(h.slice(0, 3));
+      if (d <= -0.15) trend = `<div class="sub obd-warn">⚠ Trend: im Schnitt ${nf(-d, 2)} V niedriger als zu Beginn – beobachten (Kälte senkt den Wert etwas)</div>`;
+    }
+    return `<div class="obd-tile" style="grid-column:1/-1"><div class="lbl">12-V-Ruhespannung · Verlauf</div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:.25rem" role="img" aria-label="Verlauf der 12-V-Ruhespannung">
+        ${ref(12.6, '#34d399')}${ref(12.4, '#fbbf24')}
+        <path d="${line}" fill="none" stroke="#64748b" stroke-width="1.2"/>${dots}
+        <text x="${L}" y="${H - 3}" font-size="8" fill="#94a3b8">${dd(t0)}</text>
+        <text x="${W - R}" y="${H - 3}" font-size="8" fill="#94a3b8" text-anchor="end">${dd(h[h.length - 1].at)}</text>
+      </svg>
+      <div class="sub">${h.length} Messungen · Tiefstwert ${nf(mn.v)} V (${dd(mn.at)})</div>${trend}</div>`;
+  }
+
   // Der Zähler (0131) reicht nur bis 65.535 km: kurz davor warnen, am Anschlag keine km mehr ins Ladebuch
   function odoSub(k) {
     if (k.sat) return '⚠ Zähler steht am Maximum (65.535) und zählt nicht weiter – km werden nicht mehr ins Ladebuch übernommen';
@@ -388,7 +419,7 @@
     const r12 = rest12();
     if (!a && !D.d5) {
       if (D.v12 == null && !r12) return;
-      let h = '<div class="obd-tiles">' + tile12(r12) + '</div>';
+      let h = '<div class="obd-tiles">' + tile12(r12) + chart12() + '</div>';
       h += `<p class="obd-hint" style="margin-top:.75rem">Auto aus – Akku-Steuergerät schläft. Für Akkuwerte Auto auf „Ready“.</p>`;
       h += `<div class="obd-stamp">Stand: ${D.at.toLocaleTimeString('de-DE')}</div>`;
       $('obdDash').innerHTML = h;
@@ -413,6 +444,7 @@
       h += tile('12-V-Batterie', nf(a.aux), 'V', r12 ? `lädt · Ruhe ${nf(r12.v)} V ${rate12(r12.v).ic}` : 'wird gerade geladen');
       h += tile('Max. Laden', nf(a.maxCharge), 'kW', `Max. Entladen ${nf(a.maxDischarge)} kW`);
       h += tile('Isolation', a.iso, 'kΩ', a.iso >= 1000 ? 'bestens' : '');
+      h += chart12();
       h += '</div><details class="obd-fold" id="obdLife"' + (lifeOpen ? ' open' : '') + '><summary>Lebenszeit &amp; Kilometer</summary><div class="obd-tiles">';
       h += tile('Geladen', nf(a.kwhCharged, 0), 'kWh', `${nf(a.ahCharged, 0)} Ah`);
       h += tile('Entladen', nf(a.kwhDischarged, 0), 'kWh', `${nf(a.ahDischarged, 0)} Ah`);

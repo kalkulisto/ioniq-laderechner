@@ -10,7 +10,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Web-App (ohne Akkuwerte)** | https://kalkulisto.github.io/ioniq-laderechner/ |
 | **OBD-Adapter** | Vgate iCar Pro 2S (Bluetooth LE, ELM327 v2.3) |
 
-**Stand:** 19.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
+**Stand:** 20.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
 > **Für andere Ioniq-Fahrer:** Gern ausprobieren – privates Bastelprojekt, **ohne Gewähr**, nicht im
 > Play Store. Passt zum **Ioniq Elektro vFL 28 kWh** (2016–2019). Beim Facelift 38 kWh und anderen
@@ -221,6 +221,7 @@ Wege:
 | **Zellen** | höchste / niedrigste Zellspannung und Unterschied in mV. Unter ~20 mV = gut ausbalanciert; > 40 mV wird gelb |
 | **12-V-Batterie** | bei „Ready“ die **Ladespannung** (13,5–14,6 V normal), sagt nichts über den Zustand. Dahinter der letzte Ruhewert |
 | **12-V-Batterie in Ruhe** | misst die App automatisch beim Öffnen, wenn das Auto **aus** ist und seit **≥ 2 h** stand: ≥ 12,6 V ✅ gesund · 12,4–12,5 🙂 ok · 12,2–12,3 ⚠️ schwach · < 12,2 ❌. Abweichung durch den Adapter ca. 0,1–0,2 V |
+| **12-V-Ruhespannung · Verlauf** | Kurve aller Ruhemessungen der letzten 90 Tage (ab 2 Messungen), mit Linien bei 12,6 V (gesund) und 12,4 V (Warnschwelle). Punkte: grün ≥ 12,6 · grau 12,4–12,5 · gelb darunter. Darunter Anzahl und Tiefstwert. Ab 6 Messungen warnt die App, wenn die letzten drei im Schnitt ≥ 0,15 V unter den ersten drei liegen – Kälte senkt die Spannung etwas, einzelne kalte Tage sind also kein Alarm. Die Kurve liegt nur auf dem Handy (nicht im Google-Sheet) |
 | **Max. Laden / Entladen** | was der Akku gerade an Leistung zulässt (sinkt bei Kälte und sehr vollem/leerem Akku) |
 | **Isolation** | Widerstand Hochvolt ↔ Karosserie. 1000 kΩ = Höchstwert = bestens. Deutlicher Abfall → Werkstatt |
 | **Geladen / Entladen** (Lebenszeit) | Summenzähler seit Auslieferung. „Geladen“ enthält Steckdose **und** Rekuperation |
@@ -538,6 +539,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 20.12.2026 | **12-V-Verlauf:** Kurve der Ruhespannungen (90 Tage) mit Warnschwellen und Trendhinweis im Akku-Reiter |
 | 19.12.2026 | **Innenraum- und Außentemperatur** (Klima-Steuergerät 7B3) als Kacheln im Akku-Reiter |
 | 19.12.2026 | **Layout:** Uhrzeit-Karte nur im Laden-Reiter · **ein** Ladestand: beim Laden zeigt der Laderechner den echten Wert aus dem Auto (Balken, kWh, Fertig-Zeit), die Auto-Karte wird schmal · Ladebuch: Ladungsliste (5) oben, Statistik darunter |
 | 19.12.2026 | **Review-Fixes:** Zell-Fehler ohne Endlos-Pop-ups (ein Versuch beim Aufklappen, Fehler als Text) · Neulesen beim Zurückkehren in die App · Warnung bei weiterer Ladung/Fahrt nach erkannter Ladung und Kasten „Ladung nicht erkannt“ · Kilometerzähler-Warnung vor dem Überlauf bei 65.535 · „Kopieren“ ohne Pop-up · 12-V-Standzeit als „max.“ |
