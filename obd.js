@@ -251,15 +251,16 @@
   // seit mindestens 2 h nicht mehr wach (sonst Oberflächenladung vom Fahren/Laden).
   const V12_KEY = 'nils-obd-12v', AWAKE_KEY = 'nils-obd-awake';
   const MIN_REST_H = 2;
-  const MIN_GAP_H = 3, KEEP_DAYS = 180, MAX_ENTRIES = 400;   // Ruhewerte: höchstens alle 3 h einer
+  const KEEP_DAYS = 400, MAX_ENTRIES = 400;                  // Ruhewerte: nur der erste Wert eines Kalendertags
   const SYNC_CFG_KEY = 'ioniq_vfl_ladebuch_sync_v1';          // gleiche Sheet-Verbindung wie das Ladebuch
   let sync12At = 0, sync12State = '';                          // '' | 'ok' | 'old' (Apps-Script ohne 12-V-Blatt)
-  const thin12 = (h) => h.reduce((o, x) => { if (!o.length || x.at - o[o.length - 1].at >= MIN_GAP_H * 3600e3) o.push(x); return o; }, []);
+  const dayOf = (t) => new Date(t).toDateString();
+  const firstPerDay = (h) => { const seen = new Set(); return h.slice().sort((a, b) => a.at - b.at).filter((x) => { const d = dayOf(x.at); if (seen.has(d)) return false; seen.add(d); return true; }); };
   const trim12 = (h) => h.filter((x) => Date.now() - x.at < KEEP_DAYS * 864e5).slice(-MAX_ENTRIES);
-  (function migrate12() {          // einmalig: die vielen Messungen der ersten Tage auf einen Wert je 3 h ausdünnen
-    if (load('nils-obd-12v-thin')) return;
-    const h = load(V12_KEY); if (h) store(V12_KEY, thin12(h));
-    store('nils-obd-12v-thin', 1);
+  (function migrate12() {          // einmalig: auf den ersten Wert je Kalendertag ausdünnen
+    if (load('nils-obd-12v-day')) return;
+    const h = load(V12_KEY); if (h) store(V12_KEY, firstPerDay(h));
+    store('nils-obd-12v-day', 1);
   })();
   function rate12(v) {
     if (v >= 12.6) return { t: 'voll, gesund', ic: '✅', cls: 'obd-pos' };
@@ -279,7 +280,7 @@
     if (restH != null && restH < MIN_REST_H) { log('info', `12 V: ${v} V – erst ${nf(restH, 1)} h Standzeit, noch keine Ruhemessung`); return; }
     const hist = trim12(load(V12_KEY) || []);
     const lastM = hist[hist.length - 1];
-    if (lastM && Date.now() - lastM.at < MIN_GAP_H * 3600e3) { log('info', `12 V in Ruhe: ${v} V (letzte gespeicherte Messung < ${MIN_GAP_H} h alt)`); return; }
+    if (lastM && dayOf(lastM.at) === dayOf(Date.now())) { log('info', `12 V in Ruhe: ${v} V (heute schon gespeichert: ${nf(lastM.v)} V)`); return; }
     hist.push({ at: Date.now(), v, restH });
     store(V12_KEY, hist);
     log('info', `12 V in Ruhe: ${v} V`);
@@ -300,15 +301,18 @@
       if (!Array.isArray(data.v12)) { sync12State = 'old'; renderDash(); return; }   // altes Apps-Script kennt „v12“ nicht
       const remote = new Map(data.v12.map((x) => [Number(x.at), x]));
       const local = load(V12_KEY) || [];
-      const up = local.filter((x) => !remote.has(x.at));
-      if (up.length) await fetch(c.url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ token: c.token, action: 'v12', entries: up }) });
       const have = new Set(local.map((x) => x.at));
       const down = data.v12.filter((x) => !have.has(Number(x.at))).map((x) => ({ at: Number(x.at), v: Number(x.v), restH: x.restH == null || x.restH === '' ? null : Number(x.restH) }))
         .filter((x) => isFinite(x.at) && isFinite(x.v));
-      if (down.length) store(V12_KEY, trim12(local.concat(down).sort((a, b) => a.at - b.at)));
+      // Je Kalendertag zählt nur der früheste Wert (auch wenn das Sheet aus älteren Versionen mehr enthält)
+      const merged = trim12(firstPerDay(local.concat(down)));
+      const up = merged.filter((x) => !remote.has(x.at));
+      if (up.length) await fetch(c.url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ token: c.token, action: 'v12', entries: up }) });
+      const changed = merged.length !== local.length || merged.some((x, i) => x.at !== local[i].at);
+      if (changed) store(V12_KEY, merged);
       sync12State = 'ok';
-      if (down.length || up.length) renderDash();
+      if (changed || up.length) renderDash();
     } catch (e) { /* offline oder Sheet nicht erreichbar – nächstes Mal */ }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync12(); });

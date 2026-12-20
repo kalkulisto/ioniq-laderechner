@@ -221,7 +221,7 @@ Wege:
 | **Zellen** | höchste / niedrigste Zellspannung und Unterschied in mV. Unter ~20 mV = gut ausbalanciert; > 40 mV wird gelb |
 | **12-V-Batterie** | bei „Ready“ die **Ladespannung** (13,5–14,6 V normal), sagt nichts über den Zustand. Dahinter der letzte Ruhewert |
 | **12-V-Batterie in Ruhe** | misst die App automatisch beim Öffnen, wenn das Auto **aus** ist und seit **≥ 2 h** stand: ≥ 12,6 V ✅ gesund · 12,4–12,5 🙂 ok · 12,2–12,3 ⚠️ schwach · < 12,2 ❌. Abweichung durch den Adapter ca. 0,1–0,2 V |
-| **12-V-Ruhespannung · Verlauf** | Kurve der Ruhemessungen (höchstens eine alle 3 Stunden, 180 Tage; ab 2 Messungen), mit Linien bei 12,6 V (gesund) und 12,4 V (Warnschwelle). Punkte: grün ≥ 12,6 · grau 12,4–12,5 · gelb darunter. Darunter Anzahl und Tiefstwert. Ab 6 Messungen warnt die App, wenn die letzten drei im Schnitt ≥ 0,15 V unter den ersten drei liegen – Kälte senkt die Spannung etwas, einzelne kalte Tage sind also kein Alarm. Die Werte werden zusätzlich im Google-Sheet (Blatt **12V**) gesichert, siehe „Google-Sheet“ – dann steht „☁ im Google-Sheet gesichert“ darunter |
+| **12-V-Ruhespannung · Verlauf** | Kurve der Ruhemessungen (**ein Wert pro Tag**, und zwar der erste des Tages; ab 2 Messungen), mit Linien bei 12,6 V (gesund) und 12,4 V (Warnschwelle). Punkte: grün ≥ 12,6 · grau 12,4–12,5 · gelb darunter. Darunter Anzahl und Tiefstwert. Ab 6 Messungen warnt die App, wenn die letzten drei im Schnitt ≥ 0,15 V unter den ersten drei liegen – Kälte senkt die Spannung etwas, einzelne kalte Tage sind also kein Alarm. Die Werte werden zusätzlich im Google-Sheet (Blatt **12V**) gesichert, siehe „Google-Sheet“ – dann steht „☁ im Google-Sheet gesichert“ darunter |
 | **Ohne Verbindung** (Auto aus, App neu gestartet) | Der Akku-Reiter zeigt den **letzten gelesenen Stand** mit Zeitstempel („🕒 Zuletzt gelesen: 19.12. 18:32“): Ladestand, Gesundheit, Zellen, Isolation, 12 V, Kurve, Lebenszeit & Kilometer. Momentanwerte (Leistung, Spannung, Strom, Max. Laden/Entladen, Temperaturen) und die Zellübersicht entfallen, weil sie ohne Verbindung nichts aussagen |
 | **Max. Laden / Entladen** | was der Akku gerade an Leistung zulässt (sinkt bei Kälte und sehr vollem/leerem Akku) |
 | **Isolation** | Widerstand Hochvolt ↔ Karosserie. 1000 kΩ = Höchstwert = bestens. Deutlicher Abfall → Werkstatt |
@@ -338,7 +338,7 @@ Ohne Tabelle: CSV exportieren / importieren.
 | Google-URL & Token, ntfy-Thema | Gerät | per QR-Code übertragbar |
 | Lade-Erkennung (Anker, offener Vorschlag) | Gerät (`nils-obd-anchor`, `nils-obd-pending`) | bleibt bei Updates erhalten |
 | km-Abgleich | Gerät (`nils-obd-odo`) | nach Neuinstallation neu abgleichen |
-| 12-V-Ruhewerte (180 Tage, max. alle 3 h), letzter Wachzeitpunkt | Gerät (`nils-obd-12v`, `nils-obd-awake`) + Google-Tabelle (Blatt 12V) | Abgleich über die Ladebuch-Verbindung |
+| 12-V-Ruhewerte (ein Wert je Tag, bis 400 Tage), letzter Wachzeitpunkt | Gerät (`nils-obd-12v`, `nils-obd-awake`) + Google-Tabelle (Blatt 12V) | Abgleich über die Ladebuch-Verbindung |
 | Letzter Akku-Stand (für die Anzeige ohne Verbindung) | Gerät (`nils-obd-last`) | wird beim Lesen laufend aktualisiert |
 | Zellspannungen (1 Schnappschuss pro Tag, 90 Tage) | Gerät (`nils-obd-cells`) | – |
 | Geplante Benachrichtigung | ntfy.sh (max. 3 Tage) | – |
@@ -480,14 +480,14 @@ Bei Nils identisch mit dem Tacho (59.949 km am 15.12.2026).
 fährst du ohne App, ist die echte Standzeit kürzer (daher „max.“).
 
 **12 V:** `ATRV` bei jedem Lesen (misst der Adapter selbst, geht auch bei ausgeschaltetem Auto).
-Ruhewerte: nur wenn das Auto ≥ 2 h nicht wach war und die letzte gespeicherte Messung ≥ 3 h her ist (sonst im Log vermerkt).
+Ruhewerte: nur wenn das Auto ≥ 2 h nicht wach war und für den heutigen Kalendertag (Gerätezeit) noch kein Wert gespeichert ist – es zählt also der erste Wert des Tages (sonst im Log vermerkt). Beim Abgleich mit dem Sheet bleibt je Tag ebenfalls nur der früheste Wert; Mehrfach-Zeilen im Blatt aus der Zeit davor ignoriert die App (kannst du dort von Hand löschen).
 Abgleich mit dem Sheet (`sync12` in `obd.js`, gleiche URL/Token wie das Ladebuch): `GET …&action=v12` liefert `{ok, v12:[{at,v,restH}]}`,
 fehlende lokale Werte gehen per `POST {action:'v12', entries}` hoch (no-cors, ID = Zeitstempel in ms, Duplikate ignoriert),
 fehlende Werte aus dem Sheet werden lokal ergänzt. Ein altes Script liefert kein `v12`-Feld → Hinweis in der Kurve.
 Der letzte Akku-Stand (`nils-obd-last`: 2101, 2105, km) wird bei jedem erfolgreichen Lesen höchstens alle 10 s gespeichert und beim Ausblenden der App.
 Antwortet 2101 (Auto wach), wird nur der Wachzeitpunkt gemerkt (`nils-obd-awake`). Antwortet 2101 nicht
 (Auto schläft) und liegt der letzte Wachzeitpunkt ≥ 2 h zurück (oder ist unbekannt), wird der Wert als
-**Ruhespannung** gespeichert (`nils-obd-12v`, max. 60 Werte / 90 Tage). Bei schlafendem Auto werden
+**Ruhespannung** gespeichert (`nils-obd-12v`, ein Wert je Kalendertag). Bei schlafendem Auto werden
 alte Akkuwerte verworfen und km nicht abgefragt.
 
 **Klima (7B3, `220100`, Antwort `62 01 …`, 38 Bytes)** – mit zwei Messungen am 19.12.2026 abgeglichen
@@ -550,8 +550,8 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
-| 20.12.2026 | **12-V-Werte im Google-Sheet** (Blatt „12V“, Script-Update nötig; Wiederherstellung nach Handywechsel) · Ruhewerte höchstens alle 3 h und 180 Tage (vorher füllten 57 Messungen in 4 Tagen das 60er-Limit) · **letzter Akku-Stand bleibt sichtbar**, auch bei Auto aus und nach App-Neustart |
-| 20.12.2026 | **12-V-Verlauf:** Kurve der Ruhespannungen (90 Tage) mit Warnschwellen und Trendhinweis im Akku-Reiter |
+| 20.12.2026 | **12-V-Werte im Google-Sheet** (Blatt „12V“, Script-Update nötig; Wiederherstellung nach Handywechsel) · Ruhewerte: **nur der erste Wert je Tag** (vorher füllten 57 Messungen in 4 Tagen das 60er-Limit) · **letzter Akku-Stand bleibt sichtbar**, auch bei Auto aus und nach App-Neustart |
+| 20.12.2026 | **12-V-Verlauf:** Kurve der Ruhespannungen mit Warnschwellen und Trendhinweis im Akku-Reiter |
 | 19.12.2026 | **Innenraum- und Außentemperatur** (Klima-Steuergerät 7B3) als Kacheln im Akku-Reiter |
 | 19.12.2026 | **Layout:** Uhrzeit-Karte nur im Laden-Reiter · **ein** Ladestand: beim Laden zeigt der Laderechner den echten Wert aus dem Auto (Balken, kWh, Fertig-Zeit), die Auto-Karte wird schmal · Ladebuch: Ladungsliste (5) oben, Statistik darunter |
 | 19.12.2026 | **Review-Fixes:** Zell-Fehler ohne Endlos-Pop-ups (ein Versuch beim Aufklappen, Fehler als Text) · Neulesen beim Zurückkehren in die App · Warnung bei weiterer Ladung/Fahrt nach erkannter Ladung und Kasten „Ladung nicht erkannt“ · Kilometerzähler-Warnung vor dem Überlauf bei 65.535 · „Kopieren“ ohne Pop-up · 12-V-Standzeit als „max.“ |
