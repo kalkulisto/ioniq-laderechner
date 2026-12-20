@@ -515,6 +515,13 @@
       h += tile('Entladen', nf(a.kwhDischarged, 0), 'kWh', `${nf(a.ahDischarged, 0)} Ah`);
       h += tile('Vollzyklen', nf(a.kwhCharged / 28, 0), '', 'geladen ÷ 28 kWh');
       h += tile('Betriebszeit', nf(a.hours, 0), 'h', '');
+      // Verbrauch über die Lebenszeit: aus dem Akku entnommene Energie je 100 km (Rekuperation ist darin nicht abgezogen).
+      // Nur mit abgeglichenem Tacho-Stand – sonst wäre der Kilometerwert unsicher.
+      if (km && km.calibrated && !km.sat && km.km >= 1000 && a.kwhDischarged > 0) {
+        h += `<div class="obd-tile" style="grid-column:1/-1"><div class="lbl">Verbrauch (Lebenszeit)</div>
+        <div class="val">${nf(a.kwhDischarged / km.km * 100)}<small>kWh / 100 km</small></div>
+        <div class="sub">Entladen ÷ Kilometerstand · aus dem Akku entnommen, Rekuperation nicht abgezogen</div></div>`;
+      }
       if (km) h += `<div class="obd-tile"${old ? '' : ' id="obdOdoTile" style="grid-column:1/-1;cursor:pointer"'}${old ? ' style="grid-column:1/-1"' : ''}><div class="lbl">Kilometerstand</div>
         <div class="val">${nf(km.km, 0)}<small>km</small></div>
         <div class="sub ${km.sat || km.raw >= 64000 ? 'obd-warn' : ''}">${old ? 'beim letzten Lesen' : odoSub(km)}</div></div>`;

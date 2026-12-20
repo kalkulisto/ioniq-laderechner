@@ -228,6 +228,7 @@ Wege:
 | **Geladen / Entladen** (Lebenszeit) | Summenzähler seit Auslieferung. „Geladen“ enthält Steckdose **und** Rekuperation |
 | **Vollzyklen** | Geladen ÷ 28 kWh |
 | **Betriebszeit** | Stunden, in denen der Akku wach war (Fahren, Laden, Ready) |
+| **Verbrauch (Lebenszeit)** | Entladen ÷ Kilometerstand × 100, in kWh / 100 km (z. B. 8.879 kWh ÷ 60.092 km = 14,8). Zeigt, was der Akku im Schnitt je 100 km **hergegeben** hat. **Rekuperation ist nicht abgezogen** – der Wert liegt deshalb über dem Verbrauch, den ein Bordcomputer als Netto-Wert anzeigt. Gut zum Vergleichen über die Zeit, nicht mit Herstellerangaben. Erscheint nur, wenn der Kilometerstand mit dem Tacho abgeglichen ist; ohne Verbindung mit dem letzten gespeicherten Stand |
 | **Kilometerstand** | aus OBD, mit Tacho abgeglichen |
 
 ### Zell-Übersicht
@@ -550,6 +551,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 20.12.2026 | Kachel **Verbrauch (Lebenszeit)** in „Lebenszeit & Kilometer“ (Entladen ÷ km × 100) |
 | 20.12.2026 | **12-V-Werte im Google-Sheet** (Blatt „12V“, Script-Update nötig; Wiederherstellung nach Handywechsel) · Ruhewerte: **nur der erste Wert je Tag** (vorher füllten 57 Messungen in 4 Tagen das 60er-Limit) · **letzter Akku-Stand bleibt sichtbar**, auch bei Auto aus und nach App-Neustart |
 | 20.12.2026 | **12-V-Verlauf:** Kurve der Ruhespannungen mit Warnschwellen und Trendhinweis im Akku-Reiter |
 | 19.12.2026 | **Innenraum- und Außentemperatur** (Klima-Steuergerät 7B3) als Kacheln im Akku-Reiter |
