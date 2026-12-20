@@ -551,6 +551,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 20.12.2026 | Hinweis „keine Live-Werte …“ unter „Zuletzt gelesen“ entfernt; Verbrauchskachel als Näherung beschriftet |
 | 20.12.2026 | Kachel **Verbrauch (Lebenszeit)** in „Lebenszeit & Kilometer“ (Entladen ÷ km × 100) |
 | 20.12.2026 | **12-V-Werte im Google-Sheet** (Blatt „12V“, Script-Update nötig; Wiederherstellung nach Handywechsel) · Ruhewerte: **nur der erste Wert je Tag** (vorher füllten 57 Messungen in 4 Tagen das 60er-Limit) · **letzter Akku-Stand bleibt sichtbar**, auch bei Auto aus und nach App-Neustart |
 | 20.12.2026 | **12-V-Verlauf:** Kurve der Ruhespannungen mit Warnschwellen und Trendhinweis im Akku-Reiter |

@@ -483,7 +483,7 @@
       renderQuick();
       return;
     }
-    let h = old ? `<p class="obd-hint obd-warn" style="margin-bottom:.625rem">🕒 Zuletzt gelesen: ${whenText(LAST.at)} – keine Live-Werte. Für aktuelle Werte Auto auf „Ready“ und verbinden.</p>` : '';
+    let h = old ? `<p class="obd-hint obd-warn" style="margin-bottom:.625rem">🕒 Zuletzt gelesen: ${whenText(LAST.at)}</p>` : '';
     h += '<div class="obd-tiles">';
     if (c.socDisplay != null) {
       h += `<div class="obd-tile hero"><div><div class="lbl">Ladestand</div><div class="val">${nf(c.socDisplay)}<small>%</small></div>
