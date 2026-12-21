@@ -245,7 +245,7 @@ Wege:
 | **Ohne Verbindung** (Auto aus, App neu gestartet) | Der Akku-Reiter zeigt den **letzten gelesenen Stand** mit Zeitstempel („🕒 Zuletzt gelesen: 19.12. 18:32“): Ladestand, Gesundheit, Zellen, Isolation, 12 V, Kurve, Lebenszeit & Kilometer. Momentanwerte (Leistung, Spannung, Strom, Max. Laden/Entladen, Temperaturen) und die Zellübersicht entfallen, weil sie ohne Verbindung nichts aussagen |
 | **Max. Laden / Entladen** | was der Akku gerade an Leistung zulässt (sinkt bei Kälte und sehr vollem/leerem Akku) |
 | **Isolation** | Widerstand Hochvolt ↔ Karosserie. 1000 kΩ = Höchstwert = bestens. Deutlicher Abfall → Werkstatt |
-| **Geladen / Entladen** (Lebenszeit) | Summenzähler seit Auslieferung. „Geladen“ enthält Steckdose **und** Rekuperation |
+| **Geladen / Entladen** (Lebenszeit) | Summenzähler seit Auslieferung. „Geladen“ enthält Steckdose **und** Rekuperation (am eigenen Auto bestätigt: nach einer kurzen Fahrt ohne Laden stieg „Geladen“ um etwa 1 kWh) |
 | **Vollzyklen** | Geladen ÷ 28 kWh |
 | **Betriebszeit** | Stunden, in denen der Akku wach war (Fahren, Laden, Ready) |
 | **Verbrauch (Lebenszeit)** | Entladen ÷ Kilometerstand × 100, in kWh / 100 km (z. B. 8.879 kWh ÷ 60.092 km = 14,8). Zeigt, was der Akku im Schnitt je 100 km **hergegeben** hat (inkl. Heizung, Klima, 12-V-Bordnetz). **Näherung:** Rekuperation (würde den Wert senken) und Ladeverluste (würden ihn erhöhen, bei dir ca. 3 %) sind nicht eingerechnet; die Kachel nimmt an, dass sie sich grob ausgleichen. Gut zum Vergleichen über die Zeit, z. B. Sommer gegen Winter. Erscheint nur, wenn der Kilometerstand mit dem Tacho abgeglichen ist; ohne Verbindung mit dem letzten gespeicherten Stand |
@@ -593,6 +593,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 21.12.2026 | Doku: Rekuperation in „Geladen“ am eigenen Auto bestätigt (Kurzfahrt, +1 kWh) |
 | 21.12.2026 | Ladestand im Akku-Reiter als **schmale Leiste unter dem Foto** statt auf dem Bild (überdeckt das Auto nicht mehr) |
 | 21.12.2026 | **Foto im Akku-Reiter** mit aktuellem Ladestand (ersetzt dort die große Ladestand-Kachel) |
 | 21.12.2026 | **Foto von Nils** als Motiv oben im Laden-Reiter (selbst gewählt, nur auf dem Handy gespeichert) |
