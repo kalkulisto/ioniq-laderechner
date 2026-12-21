@@ -249,6 +249,7 @@ Wege:
 | **Vollzyklen** | Geladen ÷ 28 kWh |
 | **Betriebszeit** | Stunden, in denen der Akku wach war (Fahren, Laden, Ready) |
 | **Verbrauch (Lebenszeit)** | Entladen ÷ Kilometerstand × 100, in kWh / 100 km (z. B. 8.879 kWh ÷ 60.092 km = 14,8). Zeigt, was der Akku im Schnitt je 100 km **hergegeben** hat (inkl. Heizung, Klima, 12-V-Bordnetz). **Näherung:** Rekuperation (würde den Wert senken) und Ladeverluste (würden ihn erhöhen, bei dir ca. 3 %) sind nicht eingerechnet; die Kachel nimmt an, dass sie sich grob ausgleichen. Gut zum Vergleichen über die Zeit, z. B. Sommer gegen Winter. Erscheint nur, wenn der Kilometerstand mit dem Tacho abgeglichen ist; ohne Verbindung mit dem letzten gespeicherten Stand |
+| **Verbrauch laut Ladebuch** | Netz-kWh ÷ gefahrene Kilometer, aus deinen **Ladebuch-Einträgen mit Kilometerstand** (immer zwischen der ersten und der letzten Ladung). Das ist der Verbrauch **an der Steckdose**: Ladeverluste sind drin, die Rekuperation ist schon abgezogen. Darunter steht, wie viele Ladungen und Kilometer eingeflossen sind, und – sobald vorhanden – der Wert der **letzten 90 Tage** (für den Vergleich der Jahreszeiten). Bis zu **200 km** zwischen zwei Ladungen mit Kilometerstand zeigt die Kachel „–“ und den bisherigen Stand. Der Abstand zum **Verbrauch (Lebenszeit)** darüber ist ein Hinweis auf den Rekuperationsanteil. Funktioniert auch ohne Verbindung |
 | **Kilometerstand** | aus OBD, mit Tacho abgeglichen |
 
 ### Zell-Übersicht
@@ -552,6 +553,11 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 - „Ins Ladebuch“: öffnet das normale Formular, setzt Datum, Start/Ende, Dauer, km, Notiz „Akku +x kWh (OBD)“,
   kWh leer (Platzhalter „Wallbox-kWh“); steht das Auto bei einem festgelegten Ort → Art `HOME`/`WORK` (siehe unten);
   Durchschnitt > 11 kW → Art „DC 50“ (gewinnt, auch bei einem Ort).
+- **Verbrauch laut Ladebuch** (`obd.js`: `lbEntries()`, `lbConsumption()`, `tileLb()`): liest `ioniq_vfl_ladebuch_v1` (Cache über den Rohstring),
+  sortiert nach Datum, dann Kilometerstand. Erste und letzte Ladung **mit** Kilometerstand sind die Grenzen, `km = odo_letzte − odo_erste`
+  (mindestens `LB_MIN_KM` = 200). Energie = Summe der Netz-kWh aller Ladungen **nach** der ersten bis einschließlich der letzten (auch ohne
+  Kilometerstand), minus `(Ende-% letzte − Ende-% erste) / 100 × 28 kWh × lossFactor()` (nur wenn beide Ende-% vorhanden). Ergebnis
+  `Energie / km × 100`. Ein zweiter Durchlauf mit Start ab „heute − 90 Tage“ liefert den Wert der letzten 90 Tage.
 - **Foto** (`obd.js`, Abschnitt „Foto von Nils“, Stil in `obd.css`): `<section class="nils-hero">` vor der Auto-Karte im Laden-Panel.
   Das `<input type="file" accept="image/*">` öffnet in der Capacitor-WebView den Android-Auswahldialog; `shrinkPhoto()` zeichnet das Bild
   auf ein Canvas (max. 1200 px breit, EXIF-Drehung übernimmt der Browser) und speichert `toDataURL('image/jpeg', 0.82)` als Rohstring in
@@ -593,6 +599,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 21.12.2026 | Neue Kachel **Verbrauch laut Ladebuch** (Netz-kWh ÷ km, mit Wert der letzten 90 Tage) im Akku-Reiter unter „Lebenszeit & Kilometer“ |
 | 21.12.2026 | Doku: Rekuperation in „Geladen“ am eigenen Auto bestätigt (Kurzfahrt, +1 kWh) |
 | 21.12.2026 | Ladestand im Akku-Reiter als **schmale Leiste unter dem Foto** statt auf dem Bild (überdeckt das Auto nicht mehr) |
 | 21.12.2026 | **Foto im Akku-Reiter** mit aktuellem Ladestand (ersetzt dort die große Ladestand-Kachel) |

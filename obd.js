@@ -705,6 +705,7 @@
         <div class="val">${nf(a.kwhDischarged / km.km * 100)}<small>kWh / 100 km</small></div>
         <div class="sub">Entladen ÷ Kilometerstand · Näherung: Rekuperation und Ladeverluste sind nicht eingerechnet, gleichen sich grob aus</div></div>`;
       }
+      h += tileLb();
       if (km) h += `<div class="obd-tile"${old ? '' : ' id="obdOdoTile" style="grid-column:1/-1;cursor:pointer"'}${old ? ' style="grid-column:1/-1"' : ''}><div class="lbl">Kilometerstand</div>
         <div class="val">${nf(km.km, 0)}<small>km</small></div>
         <div class="sub ${km.sat || km.raw >= 64000 ? 'obd-warn' : ''}">${old ? 'beim letzten Lesen' : odoSub(km)}</div></div>`;
@@ -971,6 +972,57 @@
     } catch (e) {}
     const factor = n ? Math.min(1.3, Math.max(1, grid / batt)) : LOSS_DEFAULT;
     return { factor, n };
+  }
+
+  // Verbrauch laut Ladebuch: Netz-kWh ÷ gefahrene km zwischen zwei Ladungen mit Kilometerstand.
+  // Energie = alle kWh der Ladungen NACH der ersten bis einschließlich der letzten (die erste füllt nur auf, was davor gefahren wurde),
+  // korrigiert um den Ladestandsunterschied Ende letzte − Ende erste Ladung (× 28 kWh × Ladeverlust). Das ist, was an der Steckdose
+  // ankam – Ladeverluste sind drin, die Rekuperation ist schon abgezogen (sie hat weniger Nachladen gebraucht).
+  const LB_MIN_KM = 200;
+  let lbCache = { raw: null, es: [] };
+  function lbEntries() {
+    let raw = null; try { raw = localStorage.getItem('ioniq_vfl_ladebuch_v1'); } catch (e) {}
+    if (raw === lbCache.raw) return lbCache.es;
+    let es = [];
+    try {
+      const a = JSON.parse(raw || '[]');
+      es = (Array.isArray(a) ? a : []).filter((e) => e && e.date && Number(e.kwh) > 0).map((e) => ({
+        date: String(e.date), kwh: Number(e.kwh), id: String(e.id || ''),
+        odo: Number(e.odo) > 0 ? Number(e.odo) : null,
+        end: e.endSoc !== null && e.endSoc !== '' && e.endSoc !== undefined && Number.isFinite(Number(e.endSoc)) ? Number(e.endSoc) : null }));
+      es.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : ((x.odo || 0) - (y.odo || 0)) || (x.id < y.id ? -1 : 1)));
+    } catch (e) { es = []; }
+    lbCache = { raw, es };
+    return es;
+  }
+  // sinceISO: nur Ladungen ab diesem Datum betrachten (z. B. letzte 90 Tage); '' = alle
+  function lbConsumption(sinceISO) {
+    const w = lbEntries().filter((e) => !sinceISO || e.date >= sinceISO);
+    const wo = w.filter((e) => e.odo != null);
+    if (wo.length < 2) return { ok: false, n: wo.length, km: 0 };
+    const F = wo[0], L = wo[wo.length - 1], km = L.odo - F.odo;
+    if (!(km >= LB_MIN_KM)) return { ok: false, n: wo.length, km: Math.max(0, km) };
+    const used = w.slice(w.indexOf(F) + 1, w.indexOf(L) + 1);
+    let wall = used.reduce((t, e) => t + e.kwh, 0);
+    if (F.end != null && L.end != null) wall -= (L.end - F.end) / 100 * 28 * lossFactor().factor;
+    if (!(wall > 0)) return { ok: false, n: wo.length, km };
+    return { ok: true, per100: wall / km * 100, km, n: used.length, from: F.date };
+  }
+  const fmtIso = (iso) => { const p = String(iso).split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : iso; };
+  function tileLb() {
+    const all = lbConsumption('');
+    const r90 = lbConsumption(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10));
+    let sub;
+    if (all.ok) {
+      sub = `Netz-kWh ÷ gefahrene km · ${all.n} Ladungen, ${nf(all.km, 0)} km seit ${fmtIso(all.from)}`
+        + (r90.ok && r90.from !== all.from ? ` · letzte 90 Tage: ${nf(r90.per100)}` : '')
+        + '<br>Wie an der Steckdose gezahlt: inkl. Ladeverluste, Rekuperation schon abgezogen';
+    } else {
+      sub = (all.n >= 2 ? `Bisher ${nf(all.km, 0)} km zwischen den Ladungen mit Kilometerstand – ` : 'Noch zu wenig Daten – ')
+        + `aussagekräftig ab ${LB_MIN_KM} km zwischen zwei Ladungen mit Kilometerstand im Ladebuch`;
+    }
+    return `<div class="obd-tile" style="grid-column:1/-1"><div class="lbl">Verbrauch laut Ladebuch</div>
+        <div class="val">${all.ok ? nf(all.per100) : '–'}<small>kWh / 100 km</small></div><div class="sub">${sub}</div></div>`;
   }
 
   // Ladebuch-Formular öffnen und mit den gemessenen Werten füllen; kWh von Wallbox/Säule trägst du selbst ein
