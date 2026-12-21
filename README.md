@@ -98,6 +98,10 @@ auch am PC/Tablet nutzen willst.
 
 ### ⚡ Laden (Startseite)
 
+- **Foto von Nils** (nur App): Ganz oben steht ein Foto deines Autos. Beim ersten Mal erscheint „📷 Foto von deinem Auto hinzufügen“ –
+  antippen, ein Bild aus der Galerie wählen, fertig. **📷** tauscht das Foto, **✕** entfernt es (zweimal tippen: „Entfernen?“).
+  Das Foto wird verkleinert und nur **auf dem Handy** gespeichert (nicht im Code, nicht im Sheet); auf einem neuen Handy wählst du es neu.
+  Zeigt das Foto das Kennzeichen, sieht man es auch auf Screenshots der App.
 - **Auto-Karte** (nur App): „lädt x kW“ bzw. Leistung, Akkutemperatur, SoH, Alter der Daten.
   Der große Ladestand steht hier nur, wenn das Auto verbunden ist und **nicht lädt**. Beim Laden zeigt ihn
   der **Laderechner** darunter (siehe unten), die Auto-Karte ist dann eine schmale Zeile. Ohne Verbindung steht
@@ -356,6 +360,7 @@ Ohne Tabelle: CSV exportieren / importieren.
 | 12-V-Ruhewerte (ein Wert je Tag, bis 400 Tage), letzter Wachzeitpunkt | Gerät (`nils-obd-12v`, `nils-obd-awake`) + Google-Tabelle (Blatt 12V) | Abgleich über die Ladebuch-Verbindung |
 | Letzter Akku-Stand (für die Anzeige ohne Verbindung) | Gerät (`nils-obd-last`) | wird beim Lesen laufend aktualisiert |
 | Position beim letzten Lesen, Orte Zuhause/Arbeit | Gerät (`nils-obd-pos`, `nils-obd-places`) | bleibt auf dem Handy, kein Sheet-Abgleich; nach Neuinstallation Orte neu setzen |
+| Foto von Nils (verkleinert, ca. 150–250 KB) | Gerät (`nils-obd-photo`) | nach Neuinstallation neu wählen |
 | Zellspannungen (1 Schnappschuss pro Tag, 90 Tage) | Gerät (`nils-obd-cells`) | – |
 | Geplante Benachrichtigung | ntfy.sh (max. 3 Tage) | – |
 
@@ -545,6 +550,10 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 - „Ins Ladebuch“: öffnet das normale Formular, setzt Datum, Start/Ende, Dauer, km, Notiz „Akku +x kWh (OBD)“,
   kWh leer (Platzhalter „Wallbox-kWh“); steht das Auto bei einem festgelegten Ort → Art `HOME`/`WORK` (siehe unten);
   Durchschnitt > 11 kW → Art „DC 50“ (gewinnt, auch bei einem Ort).
+- **Foto** (`obd.js`, Abschnitt „Foto von Nils“, Stil in `obd.css`): `<section class="nils-hero">` vor der Auto-Karte im Laden-Panel.
+  Das `<input type="file" accept="image/*">` öffnet in der Capacitor-WebView den Android-Auswahldialog; `shrinkPhoto()` zeichnet das Bild
+  auf ein Canvas (max. 1200 px breit, EXIF-Drehung übernimmt der Browser) und speichert `toDataURL('image/jpeg', 0.82)` als Rohstring in
+  `nils-obd-photo`. Schlägt das fehl (Datei kein Bild, Speicher voll), bleibt ein vorhandenes Foto und eine Warnung erscheint.
 - **Standort** (`obd.js`, Abschnitt „Standort“): `touchPos()` fragt bei jedem `readAll()` (nicht blockierend, höchstens 1×/min)
   `navigator.geolocation.getCurrentPosition` (hohe Genauigkeit, 15 s, `maximumAge` 30 s) und speichert `nils-obd-pos` =
   `{at, lat, lon, acc}`. Die Capacitor-WebView fragt die Android-Berechtigung selbst an
@@ -580,6 +589,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 21.12.2026 | **Foto von Nils** als Motiv oben im Laden-Reiter (selbst gewählt, nur auf dem Handy gespeichert) |
 | 21.12.2026 | Orte auch per **Koordinaten einfügen** (aus Google Maps kopiert) statt nur vor Ort |
 | 21.12.2026 | **Standort:** Handy-Position beim letzten Lesen als „Auto zuletzt hier“ mit Karten-Link (Akku-Reiter, Laden-Karte ohne Verbindung) · Orte **Zuhause/Arbeit** per Knopf festlegen → die **Art** im Ladebuch wird bei erkannter Ladung automatisch vorgewählt (Umkreis 250 m); Koordinaten bleiben auf dem Handy |
 | 20.12.2026 | Hinweis „keine Live-Werte …“ unter „Zuletzt gelesen“ entfernt; Verbrauchskachel als Näherung beschriftet |

@@ -70,6 +70,56 @@
   const pLaden = document.getElementById('panel-laden');
   (pLaden || sec.parentElement).insertBefore(quick, pLaden ? pLaden.firstChild : sec);
 
+  // ---------- Foto von Nils: Motiv oben im Laden-Reiter ----------
+  // Das Foto wählst du selbst (Galerie) – es wird verkleinert und nur auf dem Handy gespeichert (nils-obd-photo),
+  // nicht im Code, nicht im Sheet. Neues Handy → Foto neu wählen.
+  const PHOTO_KEY = 'nils-obd-photo';
+  const hero = document.createElement('section');
+  hero.className = 'nils-hero';
+  hero.setAttribute('aria-label', 'Foto');
+  hero.innerHTML = '<div id="nilsHeroBody"></div><input type="file" id="nilsPhotoFile" accept="image/*" hidden>';
+  (pLaden || sec.parentElement).insertBefore(hero, quick);
+  let heroMsg = '', delArmed = 0;
+  function shrinkPhoto(file, maxW, q) {
+    return new Promise((resolve, reject) => {
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        try {
+          const k = Math.min(1, maxW / im.naturalWidth), c = document.createElement('canvas');
+          c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(u); resolve(c.toDataURL('image/jpeg', q));
+        } catch (e) { reject(e); }
+      };
+      im.onerror = () => { URL.revokeObjectURL(u); reject(new Error('Bild nicht lesbar')); };
+      im.src = u;
+    });
+  }
+  function renderHero() {
+    let ph = null; try { ph = localStorage.getItem(PHOTO_KEY); } catch (_) {}
+    const body = $('nilsHeroBody');
+    hero.classList.toggle('empty', !ph);
+    body.innerHTML = (ph
+      ? `<img src="${ph}" alt="Nils"><div class="tools"><button type="button" id="nilsPhotoChange" aria-label="Foto ändern">📷</button><button type="button" id="nilsPhotoDel" aria-label="Foto entfernen">${delArmed ? 'Entfernen?' : '✕'}</button></div>`
+      : '<button type="button" class="add" id="nilsPhotoChange">📷 Foto von deinem Auto hinzufügen</button>')
+      + (heroMsg ? `<p class="obd-hint obd-warn" style="margin:.5rem 1rem">${heroMsg}</p>` : '');
+    $('nilsPhotoChange').onclick = () => $('nilsPhotoFile').click();
+    const del = $('nilsPhotoDel');
+    if (del) del.onclick = () => {
+      if (!delArmed) { delArmed = 1; renderHero(); setTimeout(() => { if (delArmed) { delArmed = 0; renderHero(); } }, 3000); return; }
+      delArmed = 0; try { localStorage.removeItem(PHOTO_KEY); } catch (_) {} renderHero();
+    };
+  }
+  $('nilsPhotoFile').onchange = async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    heroMsg = '';
+    try { localStorage.setItem(PHOTO_KEY, await shrinkPhoto(f, 1200, 0.82)); }
+    catch (e) { heroMsg = '⚠ Foto konnte nicht übernommen werden (' + (e && e.message ? e.message : e) + ')'; }
+    renderHero();
+  };
+  renderHero();
+
   function log(cls, text) {
     const el = $('obdLog');
     const line = document.createElement('div');

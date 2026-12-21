@@ -44,3 +44,16 @@ details.obd-dbg[open]>summary::before{content:'▾ '}
 .obd-input::placeholder{text-transform:none;color:#64748b;font-weight:500}
 .obd-pre{margin:.75rem 0 0;background:#020617;border:1px solid #1e293b;border-radius:1rem;padding:.75rem;font:11px/1.5 ui-monospace,Consolas,monospace;color:#cbd5e1;white-space:pre-wrap;word-break:break-all;max-height:18rem;overflow:auto}
 .obd-pre .tx{color:#67e8f9}.obd-pre .err{color:#fca5a5}.obd-pre .info{color:#64748b}
+
+/* Foto von Nils (Motiv oben im Laden-Reiter, nur App) */
+.nils-hero{position:relative;border-radius:1.5rem;overflow:hidden;margin-bottom:1rem;background:#0f172a;border:1px solid #1e293b}
+.nils-hero img{display:block;width:100%;height:13rem;object-fit:cover;object-position:center 62%}
+.nils-hero:not(.empty)>#nilsHeroBody{position:relative}
+.nils-hero:not(.empty)>#nilsHeroBody::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(2,6,23,.3) 0,rgba(2,6,23,0) 28%,rgba(2,6,23,0) 62%,rgba(15,23,42,.9) 100%)}
+.nils-hero .tools{position:absolute;right:.625rem;top:.625rem;z-index:2;display:flex;gap:.375rem}
+.nils-hero .tools button{min-width:2.25rem;height:2.25rem;padding:0 .5rem;border-radius:999px;border:1px solid #ffffff33;
+  background:rgba(2,6,23,.55);color:#fff;font:600 .8125rem/1 Inter,system-ui,sans-serif;cursor:pointer;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.nils-hero .add{display:block;width:100%;padding:1rem;background:none;border:0;color:#94a3b8;font:500 .875rem/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.nils-hero.empty{border-style:dashed}
