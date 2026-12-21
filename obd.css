@@ -57,3 +57,16 @@ details.obd-dbg[open]>summary::before{content:'▾ '}
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .nils-hero .add{display:block;width:100%;padding:1rem;background:none;border:0;color:#94a3b8;font:500 .875rem/1.2 Inter,system-ui,sans-serif;cursor:pointer}
 .nils-hero.empty{border-style:dashed}
+
+/* Akku-Reiter: Foto mit aktuellem Ladestand */
+.nils-hero.akku{margin:1rem 0 .75rem}
+.nils-hero.akku img{height:15rem}
+.nils-hero.akku::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(2,6,23,.2) 0,rgba(2,6,23,0) 30%,rgba(2,6,23,.35) 55%,rgba(2,6,23,.92) 100%)}
+.nils-hero .soc{position:absolute;left:1rem;right:1rem;bottom:.75rem;z-index:2;color:#fff}
+.nils-hero .soc:empty{display:none}
+.nils-hero .soc .row{display:flex;align-items:center;gap:.875rem}
+.nils-hero .soc .val{font-size:2.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.nils-hero .soc .val small{font-size:1rem;font-weight:600;color:#cbd5e1;margin-left:.15rem}
+.nils-hero .soc .obd-bar{flex:1;margin:0}
+.nils-hero .soc .sub{margin-top:.375rem;font-size:.8125rem;color:#cbd5e1;font-variant-numeric:tabular-nums}

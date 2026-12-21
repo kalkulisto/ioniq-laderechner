@@ -48,6 +48,7 @@
       <button type="button" class="obd-btn" id="obdLive" disabled>▶ Live</button>
       <button type="button" class="obd-btn small" id="obdDisconnect" disabled>Trennen</button>
     </div>
+    <div id="obdAkkuHero"></div>
     <div id="obdDash"><p class="obd-hint">Auto auf „Ready“, dann „Verbinden“. Car Scanner und nRF Connect müssen geschlossen sein. Ab dem ersten Mal verbindet die App beim Öffnen automatisch.</p></div>
     <div id="obdPlaces"></div>
     <details class="obd-dbg">
@@ -79,7 +80,7 @@
   hero.setAttribute('aria-label', 'Foto');
   hero.innerHTML = '<div id="nilsHeroBody"></div><input type="file" id="nilsPhotoFile" accept="image/*" hidden>';
   (pLaden || sec.parentElement).insertBefore(hero, quick);
-  let heroMsg = '', delArmed = 0;
+  let heroMsg = '', delArmed = 0, photoOn = false;
   function shrinkPhoto(file, maxW, q) {
     return new Promise((resolve, reject) => {
       const u = URL.createObjectURL(file), im = new Image();
@@ -98,6 +99,8 @@
   function renderHero() {
     let ph = null; try { ph = localStorage.getItem(PHOTO_KEY); } catch (_) {}
     const body = $('nilsHeroBody');
+    photoOn = !!ph;
+    $('obdAkkuHero').innerHTML = ph ? `<section class="nils-hero akku" aria-label="Foto"><img src="${ph}" alt="Nils"><div class="soc" id="nilsAkkuSoc"></div></section>` : '';   // Akku-Reiter: Foto mit aktuellem Ladestand
     hero.classList.toggle('empty', !ph);
     body.innerHTML = (ph
       ? `<img src="${ph}" alt="Nils"><div class="tools"><button type="button" id="nilsPhotoChange" aria-label="Foto ändern">📷</button><button type="button" id="nilsPhotoDel" aria-label="Foto entfernen">${delArmed ? 'Entfernen?' : '✕'}</button></div>`
@@ -107,7 +110,7 @@
     const del = $('nilsPhotoDel');
     if (del) del.onclick = () => {
       if (!delArmed) { delArmed = 1; renderHero(); setTimeout(() => { if (delArmed) { delArmed = 0; renderHero(); } }, 3000); return; }
-      delArmed = 0; try { localStorage.removeItem(PHOTO_KEY); } catch (_) {} renderHero();
+      delArmed = 0; try { localStorage.removeItem(PHOTO_KEY); } catch (_) {} renderHero(); renderDash();
     };
   }
   $('nilsPhotoFile').onchange = async (ev) => {
@@ -116,8 +119,16 @@
     heroMsg = '';
     try { localStorage.setItem(PHOTO_KEY, await shrinkPhoto(f, 1200, 0.82)); }
     catch (e) { heroMsg = '⚠ Foto konnte nicht übernommen werden (' + (e && e.message ? e.message : e) + ')'; }
-    renderHero();
+    renderHero(); renderDash();
   };
+  // Ladestand auf dem Foto im Akku-Reiter (ersetzt dann die große Ladestand-Kachel)
+  function akkuSoc(a, c, old) {
+    const el = $('nilsAkkuSoc'); if (!el) return;
+    if (!c || c.socDisplay == null) { el.innerHTML = ''; return; }
+    const chg = a && !old && a.power < -0.05;
+    el.innerHTML = `<div class="row"><div class="val">${nf(c.socDisplay)}<small>%</small></div><div class="obd-bar"><div style="width:${Math.min(100, c.socDisplay)}%"></div></div></div>
+      <div class="sub">${chg ? `<b style="color:#4ade80">lädt · ${nf(Math.abs(a.power), 1)} kW</b> · ` : ''}BMS ${a ? nf(a.socBms) + ' %' : '–'}${old ? ' · ' + whenText(LAST.at) : ''}</div>`;
+  }
   renderHero();
 
   function log(cls, text) {
@@ -644,6 +655,7 @@
     let a = D.d1, c = D.d5 || {}, km = D.km, hvac = D.hvac, old = false;
     const r12 = rest12();
     if (!a && !D.d5 && LAST && LAST.d1) { a = LAST.d1; c = LAST.d5 || {}; km = LAST.km; hvac = null; old = true; }   // Auto aus / nicht verbunden
+    akkuSoc(a, c, old);
     if (!a && !D.d5) {
       if (D.v12 == null && !r12) return;
       let h = '<div class="obd-tiles">' + (r12 || D.v12 != null ? tile12(r12) : '') + chart12() + '</div>';
@@ -655,7 +667,7 @@
     }
     let h = old ? `<p class="obd-hint obd-warn" style="margin-bottom:.625rem">🕒 Zuletzt gelesen: ${whenText(LAST.at)}</p>` : '';
     h += '<div class="obd-tiles">';
-    if (c.socDisplay != null) {
+    if (c.socDisplay != null && !photoOn) {
       h += `<div class="obd-tile hero"><div><div class="lbl">Ladestand</div><div class="val">${nf(c.socDisplay)}<small>%</small></div>
             <div class="sub">BMS ${a ? nf(a.socBms) + ' %' : '–'}</div></div>
             <div class="obd-bar"><div style="width:${Math.min(100, c.socDisplay)}%"></div></div></div>`;
