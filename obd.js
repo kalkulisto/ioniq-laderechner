@@ -880,7 +880,8 @@
     const lc = liveCar(), connected = !!chan;
     const d1 = D.d1 || (LAST && LAST.d1) || null, d5 = D.d5 || (LAST && LAST.d5) || null;
     const km = (D.km || (LAST && LAST.km)) || null;
-    const hv = (D.hvac && D.d1 ? D.hvac : null) || (LAST && LAST.hvac) || null;
+    const hvLive = lc && D.hvac ? D.hvac : null;                 // nur bei „Ready“: Innen + Außen
+    const hvOld = !hvLive && LAST && LAST.hvac ? LAST.hvac : null;  // sonst: letzte gemessene Außentemperatur
     const at = D.at ? D.at.getTime() : LAST ? LAST.at : 0;
     const charging = lc && d1 && d1.power < -0.05;
     const soc = d5 && d5.socDisplay != null ? d5.socDisplay : null;
@@ -931,7 +932,7 @@
     const cons = typeof lbConsumption === 'function' ? lbConsumption() : null;
     h += '<div class="th-list">';
     h += row('batt', 'Akku', d5 && d5.soh != null ? `Gesundheit ${nf(d5.soh)} %${r12 ? ' · 12 V ' + nf(r12.v) + ' V' : ''}` : (r12 ? '12 V ' + nf(r12.v) + ' V' : 'Werte lesen'), 'akku');
-    h += row('fan', 'Klima', hv ? `Innen ${nf(hv.inside, 0)} °C · Außen ${nf(hv.outside, 0)} °C` : 'noch keine Werte', 'akku');
+    h += row('fan', 'Klima', hvLive ? `Innen ${nf(hvLive.inside, 0)} °C · Außen ${nf(hvLive.outside, 0)} °C` : hvOld ? `Außen ${nf(hvOld.outside, 0)} °C · ${whenText(hvOld.at || (LAST && LAST.at))}` : 'noch keine Werte', 'akku');
     h += row('pin', 'Standort', POS ? (pl ? 'bei ' + PLACE_NAME[pl] : 'zuletzt ' + whenText(POS.at)) : 'noch nicht bekannt', 'places');
     h += row('car', 'Laden', 'Laderechner', 'laden');
     h += row('book', 'Ladebuch', lb.n ? lb.n + (lb.n === 1 ? ' Ladung' : ' Ladungen') : 'leer', 'buch');

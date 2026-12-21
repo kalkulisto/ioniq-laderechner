@@ -112,7 +112,7 @@ Im Stil der Tesla-App – **nur Anzeige**, Nils liest nur und steuert das Auto n
   nur wenn verbunden).
 - **Karte:** nach dem Laden **„Ladung erkannt“** mit **Ins Ladebuch / Verwerfen**, während des Ladens „Lädt · x kW“, sonst die
   **letzte Ladung** aus dem Ladebuch (Antippen öffnet das Ladebuch).
-- **Zeilen mit Pfeil**, jede führt zur vorhandenen Seite: **Akku** (Gesundheit, 12 V) · **Klima** (Innen/Außen, zuletzt gelesen) ·
+- **Zeilen mit Pfeil**, jede führt zur vorhandenen Seite: **Akku** (Gesundheit, 12 V) · **Klima** (bei „Ready“: Innen und Außen live; sonst die zuletzt gemessene Außentemperatur mit Zeit, z. B. „Außen 7 °C · heute 08:15“) ·
   **Standort** (springt zu „Orte“ im Akku-Reiter) · **Laden** (Laderechner) · **Ladebuch** · **Verbrauch** (laut Ladebuch).
 
 Es geht nichts verloren: alles, was es vorher gab, steht unverändert in den anderen Reitern.
@@ -626,6 +626,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 21.12.2026 | Startseite, Zeile **Klima**: bei „Ready“ Innen + Außen, sonst letzte Außentemperatur mit Zeitangabe |
 | 21.12.2026 | **Startseite „Auto“** im Tesla-Stil (Ladestand, Foto, vier Schnellsymbole, Karte, Listenzeilen) als erster Reiter der App · **neutrales Anthrazit** statt Navy in der ganzen App · Klima-Werte bleiben ohne Verbindung sichtbar |
 | 21.12.2026 | Neue Kachel **Verbrauch laut Ladebuch** (Netz-kWh ÷ km, mit Wert der letzten 90 Tage) im Akku-Reiter unter „Lebenszeit & Kilometer“ |
 | 21.12.2026 | Doku: Rekuperation in „Geladen“ am eigenen Auto bestätigt (Kurzfahrt, +1 kWh) |
