@@ -26,7 +26,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 1. [Überblick](#überblick)
 2. [Installation](#installation)
 3. [Ersteinrichtung](#ersteinrichtung)
-4. [Die drei Reiter](#die-drei-reiter)
+4. [Die Reiter](#die-reiter)
 5. [So lädst du – Alltag](#so-lädst-du--alltag)
 5a. [Android Auto](#android-auto)
 6. [Akkuwerte verstehen](#akkuwerte-verstehen)
@@ -94,9 +94,30 @@ auch am PC/Tablet nutzen willst.
    **„📍 Hier ist Zuhause“**, auf der Arbeit **„📍 Hier ist Arbeit“** (oder von überall per **Koordinaten einfügen**). Beim ersten Mal fragt Android nach der **Standort**-Freigabe → erlauben.
 6. Optional **ntfy** einrichten (siehe unten).
 
-## Die drei Reiter
+## Die Reiter
 
-### ⚡ Laden (Startseite)
+In der Android-App gibt es vier Reiter (**Auto · Laden · Akku · Ladebuch**), im Browser nur Laden und Ladebuch.
+Die App startet immer auf der Startseite **Auto**. Das Aussehen ist neutral **anthrazit** (schwarz/dunkelgrau, Grün fürs Laden) –
+im Browser und in der App gleich.
+
+### 🚗 Auto (Startseite, nur App)
+
+Im Stil der Tesla-App – **nur Anzeige**, Nils liest nur und steuert das Auto nicht.
+
+- **Kopf:** „Nils“, Ioniq Elektro, Kilometerstand, **Ladestand** mit Balken und Status („lädt · x kW“, „Verbunden“ oder
+  „Zuletzt gelesen heute hh:mm“).
+- **Foto** von deinem Auto (dasselbe wie in den anderen Reitern; **📷** tauscht es, ohne Foto steht dort „Foto hinzufügen“).
+- **Vier Schnellsymbole:** **Verbinden / Trennen** · **Standort** (öffnet die Karte mit dem Ort, an dem das Auto zuletzt gelesen wurde;
+  grau, solange noch keine Position bekannt ist) · **Ladung** (öffnet das Formular im Ladebuch) · **Live** (startet/stoppt den Live-Modus,
+  nur wenn verbunden).
+- **Karte:** nach dem Laden **„Ladung erkannt“** mit **Ins Ladebuch / Verwerfen**, während des Ladens „Lädt · x kW“, sonst die
+  **letzte Ladung** aus dem Ladebuch (Antippen öffnet das Ladebuch).
+- **Zeilen mit Pfeil**, jede führt zur vorhandenen Seite: **Akku** (Gesundheit, 12 V) · **Klima** (Innen/Außen, zuletzt gelesen) ·
+  **Standort** (springt zu „Orte“ im Akku-Reiter) · **Laden** (Laderechner) · **Ladebuch** · **Verbrauch** (laut Ladebuch).
+
+Es geht nichts verloren: alles, was es vorher gab, steht unverändert in den anderen Reitern.
+
+### ⚡ Laden
 
 - **Foto von Nils** (nur App): Ganz oben steht ein Foto deines Autos. Beim ersten Mal erscheint „📷 Foto von deinem Auto hinzufügen“ –
   antippen, ein Bild aus der Galerie wählen, fertig. **📷** tauscht das Foto, **✕** entfernt es (zweimal tippen: „Entfernen?“).
@@ -403,7 +424,7 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | Datei | Zweck |
 |---|---|
 | `index.html` | Kern-App: Laderechner, Ladebuch, Statistik, Google-Sync, ntfy (HTML/CSS/JS) |
-| `layout.js`, `layout.css` | Reiter-Layout: verteilt die Bereiche auf ⚡ Laden · 🔋 Akku · 📒 Ladebuch, ohne die Kern-Logik zu ändern |
+| `layout.js`, `layout.css` | Reiter-Layout: verteilt die Bereiche auf 🚗 Auto (nur App) · ⚡ Laden · 🔋 Akku · 📒 Ladebuch, ohne die Kern-Logik zu ändern |
 | `obd.js`, `obd.css` | Akku-Bereich: BLE/ELM327, Dekodierung, Dashboard, Live, Lade-Erkennung, Kilometer, Auto-Karte. Nur in der App aktiv (`Capacitor.isNativePlatform()`) |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | Web-App: Installation, Offline-Cache, Icons |
 | `qrcode.js` | QR-Code (qrcode-generator, MIT) |
@@ -421,6 +442,12 @@ Kommunikation zwischen den Modulen: `obd.js` sendet nach jedem Lesen das Event `
 auf – `obd.js` setzt darin den echten Ladestand ein (nur wenn verbunden, Werte < 3 Min., Leistung < −0,3 kW, nicht gestoppt;
 AC: Fertig-Zeit aus echter Leistung, DC: nur Zahlen/Balken). `layout.js` verschiebt `#lbListDetails` über die Statistik und blendet
 die Uhrzeit-Karte (`#liveClock`-Container, Klasse `nils-hide`) außerhalb des Laden-Reiters aus.
+`layout.js` legt in der App zusätzlich `#panel-auto` an (erster Reiter, Start immer dort, im Browser nicht vorhanden; der Seitenkopf „Nils – Lademonitor“
+wird dort ausgeblendet). `obd.js` füllt ihn in `renderHome()` (Aufruf am Ende von `renderQuick`, `renderHero`, `renderPlaces`, `renderCharge`;
+`homeReady` verhindert Aufrufe, bevor die Konstanten definiert sind) und verweist per `data-go` auf die vorhandenen Reiter. Das Klima wird in
+`nils-obd-last` (`hvac`) mitgespeichert, damit es auch ohne Verbindung dasteht. **Farben:** neutrale Palette (z. B. `#0b0b0c` Hintergrund,
+`#161618` Karten, `#2a2a2d` Rahmen, `#86868b`/`#a1a1a6` Text) ersetzt das frühere Navy in `index.html`, `layout.css`, `obd.css`, `obd.js`
+und `manifest.webmanifest` (auch die Tailwind-`rgb()`-Werte der Slate-Klassen).
 `layout.js` stellt `window.NilsTabs.show(id)` und `.badge(id, an)` bereit; die Übernahme in Laderechner
 und Ladebuch erfolgt über die vorhandenen Felder/Buttons (`startSocInput`, `btnSetNow`, `lbNewBtn`, `lb*`).
 
@@ -599,6 +626,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 21.12.2026 | **Startseite „Auto“** im Tesla-Stil (Ladestand, Foto, vier Schnellsymbole, Karte, Listenzeilen) als erster Reiter der App · **neutrales Anthrazit** statt Navy in der ganzen App · Klima-Werte bleiben ohne Verbindung sichtbar |
 | 21.12.2026 | Neue Kachel **Verbrauch laut Ladebuch** (Netz-kWh ÷ km, mit Wert der letzten 90 Tage) im Akku-Reiter unter „Lebenszeit & Kilometer“ |
 | 21.12.2026 | Doku: Rekuperation in „Geladen“ am eigenen Auto bestätigt (Kurzfahrt, +1 kWh) |
 | 21.12.2026 | Ladestand im Akku-Reiter als **schmale Leiste unter dem Foto** statt auf dem Bild (überdeckt das Auto nicht mehr) |

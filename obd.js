@@ -71,6 +71,15 @@
   const pLaden = document.getElementById('panel-laden');
   (pLaden || sec.parentElement).insertBefore(quick, pLaden ? pLaden.firstChild : sec);
 
+  // ---------- Startseite „Auto“ (Reiter 1, im Stil der Tesla-App) ----------
+  // Zeigt nur an und verweist auf die vorhandenen Seiten; gerendert wird in renderHome() (nach renderQuick).
+  const home = document.createElement('section');
+  home.className = 'nils-home';
+  home.setAttribute('aria-label', 'Startseite Auto');
+  const pAuto = document.getElementById('panel-auto');
+  let homeReady = false;   // erst true, wenn alle Konstanten weiter unten definiert sind
+  if (pAuto) pAuto.appendChild(home);
+
   // ---------- Foto von Nils: Motiv oben im Laden-Reiter ----------
   // Das Foto wählst du selbst (Galerie) – es wird verkleinert und nur auf dem Handy gespeichert (nils-obd-photo),
   // nicht im Code, nicht im Sheet. Neues Handy → Foto neu wählen.
@@ -107,6 +116,7 @@
       : '<button type="button" class="add" id="nilsPhotoChange">📷 Foto von deinem Auto hinzufügen</button>')
       + (heroMsg ? `<p class="obd-hint obd-warn" style="margin:.5rem 1rem">${heroMsg}</p>` : '');
     $('nilsPhotoChange').onclick = () => $('nilsPhotoFile').click();
+    renderHome();
     const del = $('nilsPhotoDel');
     if (del) del.onclick = () => {
       if (!delArmed) { delArmed = 1; renderHero(); setTimeout(() => { if (delArmed) { delArmed = 0; renderHero(); } }, 3000); return; }
@@ -485,12 +495,12 @@
     const el = $('obdPlaces'); if (!el) return;
     if (!force && document.activeElement && document.activeElement.id === 'obdCoordIn') return;   // nicht unter den Fingern neu zeichnen
     const row = (k) => { const q = PLACES[k]; return `<div class="obd-row" style="align-items:center;margin-bottom:.5rem">
-        <span class="obd-hint" style="flex:1;min-width:6rem">${PLACE_NAME[k]}: ${q ? '<b style="color:#e2e8f0">gespeichert</b>' : 'nicht festgelegt'}</span>
+        <span class="obd-hint" style="flex:1;min-width:6rem">${PLACE_NAME[k]}: ${q ? '<b style="color:#e5e5ea">gespeichert</b>' : 'nicht festgelegt'}</span>
         <button type="button" class="obd-btn small" data-place="${k}"${settingKey ? ' disabled' : ''}>${settingKey === k ? 'Ortung…' : q ? '📍 Neu setzen' : '📍 Hier ist ' + PLACE_NAME[k]}</button>
         ${q ? `<button type="button" class="obd-btn small" data-clear="${k}" aria-label="${PLACE_NAME[k]} entfernen"${settingKey ? ' disabled' : ''}>✕</button>` : ''}</div>`; };
     const where = placeOf(POS);
     el.innerHTML = '<div class="obd-h3">Standort</div>' +
-      (POS ? `<p class="obd-hint">📍 Auto zuletzt hier: <b style="color:#e2e8f0">${whenText(POS.at)}</b>${where ? ' · bei ' + PLACE_NAME[where] : ''}${POS.acc > 100 ? ` (± ${POS.acc} m)` : ''}
+      (POS ? `<p class="obd-hint">📍 Auto zuletzt hier: <b style="color:#e5e5ea">${whenText(POS.at)}</b>${where ? ' · bei ' + PLACE_NAME[where] : ''}${POS.acc > 100 ? ` (± ${POS.acc} m)` : ''}
           · <a href="${mapUrl(POS)}" target="_blank" rel="noopener" style="color:#60a5fa">Karte öffnen ↗</a></p>`
         : '<p class="obd-hint">Noch kein Ort gespeichert – die App merkt sich den Handy-Standort bei jedem Lesen des Autos.</p>') +
       (posErr ? `<p class="obd-hint obd-warn" style="margin-top:.375rem">⚠ ${posErr}</p>` : '') +
@@ -509,6 +519,7 @@
     el.querySelectorAll('[data-clear]').forEach((b) => {
       b.onclick = () => { delete PLACES[b.dataset.clear]; store(PLACES_KEY, Object.keys(PLACES).length ? PLACES : null); placeMsg = ''; renderPlaces(); if (load(PENDING_KEY)) renderCharge(); };
     });
+    renderHome();
   }
 
   // ---------- Zell-Übersicht (96 Zellen) ----------
@@ -592,7 +603,7 @@
     try { await read12V(); } catch (e) { log('err', '✕ 12 V: ' + e.message); }
     D.at = new Date();
     if (D.d1 && D.d5) {
-      LAST = { at: Date.now(), d1: D.d1, d5: D.d5, km: D.km || null };
+      LAST = { at: Date.now(), d1: D.d1, d5: D.d5, km: D.km || null, hvac: D.hvac || (LAST && LAST.hvac) || null };
       if (Date.now() - lastSavedAt > 10000) { lastSavedAt = Date.now(); store(LAST_KEY, LAST); }
     }
     renderDash();
@@ -620,9 +631,9 @@
     const t0 = h[0].at, span = Math.max(h[h.length - 1].at - t0, 864e5);
     const vs = h.map((x) => x.v), lo = Math.min(12.0, Math.min(...vs) - 0.1), hi = Math.max(13.0, Math.max(...vs) + 0.1);
     const X = (t) => L + (t - t0) / span * (W - L - R), Y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
-    const col = (v) => v >= 12.6 ? '#34d399' : v >= 12.4 ? '#cbd5e1' : '#fbbf24';
+    const col = (v) => v >= 12.6 ? '#34d399' : v >= 12.4 ? '#d1d1d6' : '#fbbf24';
     const ref = (v, c) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>` +
-      `<text x="${L - 3}" y="${Y(v) + 3}" text-anchor="end" font-size="8" fill="#94a3b8">${nf(v)}</text>`;
+      `<text x="${L - 3}" y="${Y(v) + 3}" text-anchor="end" font-size="8" fill="#a1a1a6">${nf(v)}</text>`;
     const dd = (t) => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
     const line = h.map((x, i) => (i ? 'L' : 'M') + X(x.at).toFixed(1) + ' ' + Y(x.v).toFixed(1)).join(' ');
     const dots = h.map((x) => `<circle cx="${X(x.at).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="2.6" fill="${col(x.v)}"/>`).join('');
@@ -636,9 +647,9 @@
     return `<div class="obd-tile" style="grid-column:1/-1"><div class="lbl">12-V-Ruhespannung · Verlauf</div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:.25rem" role="img" aria-label="Verlauf der 12-V-Ruhespannung">
         ${ref(12.6, '#34d399')}${ref(12.4, '#fbbf24')}
-        <path d="${line}" fill="none" stroke="#64748b" stroke-width="1.2"/>${dots}
-        <text x="${L}" y="${H - 3}" font-size="8" fill="#94a3b8">${dd(t0)}</text>
-        <text x="${W - R}" y="${H - 3}" font-size="8" fill="#94a3b8" text-anchor="end">${dd(h[h.length - 1].at)}</text>
+        <path d="${line}" fill="none" stroke="#86868b" stroke-width="1.2"/>${dots}
+        <text x="${L}" y="${H - 3}" font-size="8" fill="#a1a1a6">${dd(t0)}</text>
+        <text x="${W - R}" y="${H - 3}" font-size="8" fill="#a1a1a6" text-anchor="end">${dd(h[h.length - 1].at)}</text>
       </svg>
       <div class="sub">${h.length} Messungen · Tiefstwert ${nf(mn.v)} V (${dd(mn.at)})${sync12State === 'ok' ? ' · ☁ im Google-Sheet gesichert' : ''}</div>
       ${sync12State === 'old' ? '<div class="sub obd-warn">⚠ Apps-Script im Sheet aktualisieren, damit die 12-V-Werte gesichert werden (siehe Anleitung)</div>' : ''}${trend}</div>`;
@@ -799,8 +810,8 @@
     const a = D.d1, c = D.d5;
     if (!a || !c || !D.at) {
       const r = rest12();
-      const v12 = r ? `<br>12 V in Ruhe: <b style="color:#e2e8f0">${nf(r.v)} V</b> ${rate12(r.v).ic} <span style="color:#64748b">(${rest12Text(r)})</span>` : '';
-      const lastTxt = LAST && LAST.d5 && LAST.d5.socDisplay != null ? `<br>Zuletzt: Ladestand <b style="color:#e2e8f0">${nf(LAST.d5.socDisplay)} %</b> <span style="color:#64748b">(${whenText(LAST.at)})</span>` : '';
+      const v12 = r ? `<br>12 V in Ruhe: <b style="color:#e5e5ea">${nf(r.v)} V</b> ${rate12(r.v).ic} <span style="color:#86868b">(${rest12Text(r)})</span>` : '';
+      const lastTxt = LAST && LAST.d5 && LAST.d5.socDisplay != null ? `<br>Zuletzt: Ladestand <b style="color:#e5e5ea">${nf(LAST.d5.socDisplay)} %</b> <span style="color:#86868b">(${whenText(LAST.at)})</span>` : '';
       const mapTxt = POS ? `${lastTxt ? ' · ' : '<br>'}<a href="${mapUrl(POS)}" target="_blank" rel="noopener" style="color:#60a5fa">📍 Auto auf der Karte</a>` : '';
       el.innerHTML = `<div class="lbl">Auto</div>
         <div class="top"><div class="obd-hint">${busy ? 'Verbinde mit dem Adapter…' : connected ? 'Verbunden – Auto auf „Ready“ für Akkuwerte' : 'Nicht verbunden'}${lastTxt}${mapTxt}${v12}</div>
@@ -837,7 +848,116 @@
     }
     const qc = $('obdQConnect'); if (qc) qc.onclick = connect;
     const take = $('obdTake'); if (take) take.onclick = takeIntoCalculator;
+    renderHome();
   }
+
+  // ---------- Startseite „Auto“: Anzeige ----------
+  const HI = {   // Linien-Symbole (24×24)
+    bt: '<path d="M7 7l10 10-5 5V2l5 5L7 17"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    plus: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    live: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+    batt: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/>',
+    fan: '<path d="M14 14a2 2 0 11-4 0 2 2 0 014 0zM12 12V4a3 3 0 013 3M12 12l6.9 4a3 3 0 01-4.9 1M12 12l-6.9 4a3 3 0 004.9 1"/>',
+    car: '<path d="M5 16l1.5-5.5A2 2 0 018.4 9h7.2a2 2 0 011.9 1.5L19 16M3 16h18v3H3zM7 19v2M17 19v2"/>',
+    book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
+    gauge: '<path d="M4 18a8 8 0 1116 0M12 18l4-6"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>',
+  };
+  const hi = (n, cls) => `<svg class="${cls || 'hi'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HI[n]}</svg>`;
+  const MODE_NAME = { HOME: 'Zuhause', WORK: 'Arbeit', DC50: 'DC 50 kW', HPC: 'DC HPC' };
+
+  function lastLogbookEntry() {
+    let raw = null; try { raw = localStorage.getItem('ioniq_vfl_ladebuch_v1'); } catch (e) {}
+    let a = []; try { a = JSON.parse(raw || '[]'); } catch (e) {}
+    a = (Array.isArray(a) ? a : []).filter((e) => e && e.date && Number(e.kwh) > 0);
+    a.sort((x, y) => (String(x.date) < String(y.date) ? -1 : String(x.date) > String(y.date) ? 1 : (String(x.id || '') < String(y.id || '') ? -1 : 1)));
+    return { last: a[a.length - 1] || null, n: a.length };
+  }
+
+  function renderHome() {
+    if (!homeReady || !pAuto || !home.isConnected) return;
+    const lc = liveCar(), connected = !!chan;
+    const d1 = D.d1 || (LAST && LAST.d1) || null, d5 = D.d5 || (LAST && LAST.d5) || null;
+    const km = (D.km || (LAST && LAST.km)) || null;
+    const hv = (D.hvac && D.d1 ? D.hvac : null) || (LAST && LAST.hvac) || null;
+    const at = D.at ? D.at.getTime() : LAST ? LAST.at : 0;
+    const charging = lc && d1 && d1.power < -0.05;
+    const soc = d5 && d5.socDisplay != null ? d5.socDisplay : null;
+    let ph = null; try { ph = localStorage.getItem(PHOTO_KEY); } catch (_) {}
+    const pend = load(PENDING_KEY);
+    const r12 = rest12();
+    const pl = POS ? placeOf(POS) : null;
+
+    const state = charging ? `<b class="g">lädt · ${nf(-d1.power, 1)} kW</b>`
+      : connected ? (lc ? 'Verbunden' : connecting ? 'Verbinde…' : 'Verbunden · Auto auf „Ready“ für Livewerte')
+      : connecting ? 'Verbinde…' : at ? `Zuletzt gelesen ${whenText(at)}` : 'Noch nicht gelesen';
+
+    let h = `<div class="th-top"><div><div class="th-name">Nils</div><div class="th-car">Ioniq Elektro${km ? ' · ' + nf(km.km, 0) + ' km' : ''}</div></div></div>
+      <div class="th-batt"><span class="th-pct">${soc != null ? nf(soc, 0) + '<small> %</small>' : '– <small>%</small>'}</span>
+        <div class="obd-bar${charging ? ' chg' : ''}"><div style="width:${soc != null ? Math.min(100, soc) : 0}%"></div></div></div>
+      <div class="th-state">${state}</div>
+      ${heroMsg ? `<div class="th-state obd-warn">${heroMsg}</div>` : ''}
+      <div class="th-photo">${ph ? `<img src="${ph}" alt="Nils">` : ''}<button type="button" class="th-cam${ph ? '' : ' add'}" data-act="photo" aria-label="Foto ${ph ? 'ändern' : 'hinzufügen'}">${ph ? '📷' : '📷 Foto von deinem Auto hinzufügen'}</button></div>
+      <div class="th-icons">
+        <button type="button" data-act="conn"${connecting ? ' disabled' : ''}${connected ? ' class="on"' : ''}>${hi('bt')}<span>${connected ? 'Trennen' : connecting ? 'Verbinde…' : 'Verbinden'}</span></button>
+        ${POS ? `<a href="${mapUrl(POS)}" target="_blank" rel="noopener">${hi('pin')}<span>Standort</span></a>` : `<button type="button" disabled>${hi('pin')}<span>Standort</span></button>`}
+        <button type="button" data-act="add">${hi('plus')}<span>Ladung</span></button>
+        <button type="button" data-act="live"${connected ? '' : ' disabled'}${live ? ' class="on"' : ''}>${hi('live')}<span>${live ? 'Stopp' : 'Live'}</span></button>
+      </div>`;
+
+    // Karte: erkannte Ladung > laufende Ladung > letzte Ladung aus dem Ladebuch
+    const lb = lastLogbookEntry();
+    if (pend) {
+      const cp = chargePlace(pend);
+      h += `<div class="th-card"><div class="th-ct">Ladung erkannt</div>
+        <div class="th-cv">${Math.round(pend.start.soc)} → ${Math.round(pend.end.soc)} %</div>
+        <div class="th-cs">+${nf(pend.kwh, 1)} kWh im Akku · ca. ${fmtDur(pend.hours)} · ${new Date(pend.end.at).toLocaleDateString('de-DE')}${cp ? ' · ' + PLACE_NAME[cp] : ''}</div>
+        <div class="th-cb"><button type="button" class="obd-btn primary" data-act="tolog">Ins Ladebuch</button><button type="button" class="obd-btn small" data-act="discard">Verwerfen</button></div></div>`;
+    } else if (charging && soc != null) {
+      h += `<div class="th-card"><div class="th-ct">Lädt</div><div class="th-cv g">${nf(-d1.power, 1)} kW</div>
+        <div class="th-cs">Ladestand ${nf(soc, 0)} % · die Ladung wird beim Abstecken erkannt</div></div>`;
+    } else if (lb.last) {
+      const e = lb.last, d = new Date(e.date);
+      const dt = isNaN(d) ? String(e.date) : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
+      const soc2 = e.startSoc !== '' && e.startSoc != null && e.endSoc !== '' && e.endSoc != null ? ` · ${Math.round(e.startSoc)} → ${Math.round(e.endSoc)} %` : '';
+      h += `<div class="th-card" data-go="buch"><div class="th-ct">Letzte Ladung</div><div class="th-cv">${nf(Number(e.kwh), 1)} <small>kWh</small></div>
+        <div class="th-cs">${dt} · ${MODE_NAME[e.mode] || e.mode || ''}${soc2}</div></div>`;
+    } else {
+      h += `<div class="th-card" data-go="buch"><div class="th-ct">Ladebuch</div><div class="th-cs">Noch keine Ladung eingetragen. Nach der ersten Ladung schlägt Nils sie hier vor.</div></div>`;
+    }
+
+    const row = (ic, t, sub, go) => `<button type="button" class="th-row" data-go="${go}">${hi(ic, 'hi')}<span class="t">${t}</span><span class="s">${sub}</span>${hi('chev', 'ch')}</button>`;
+    const cons = typeof lbConsumption === 'function' ? lbConsumption() : null;
+    h += '<div class="th-list">';
+    h += row('batt', 'Akku', d5 && d5.soh != null ? `Gesundheit ${nf(d5.soh)} %${r12 ? ' · 12 V ' + nf(r12.v) + ' V' : ''}` : (r12 ? '12 V ' + nf(r12.v) + ' V' : 'Werte lesen'), 'akku');
+    h += row('fan', 'Klima', hv ? `Innen ${nf(hv.inside, 0)} °C · Außen ${nf(hv.outside, 0)} °C` : 'noch keine Werte', 'akku');
+    h += row('pin', 'Standort', POS ? (pl ? 'bei ' + PLACE_NAME[pl] : 'zuletzt ' + whenText(POS.at)) : 'noch nicht bekannt', 'places');
+    h += row('car', 'Laden', 'Laderechner', 'laden');
+    h += row('book', 'Ladebuch', lb.n ? lb.n + (lb.n === 1 ? ' Ladung' : ' Ladungen') : 'leer', 'buch');
+    h += row('gauge', 'Verbrauch', cons && cons.ok ? nf(cons.per100) + ' kWh / 100 km' : 'aussagekräftig ab 200 km', 'akku');
+    h += '</div>';
+    home.innerHTML = h;
+  }
+  home.addEventListener('click', (ev) => {
+    const go = ev.target.closest('[data-go]');
+    const b = ev.target.closest('[data-act]');
+    if (b) {
+      const act = b.dataset.act;
+      if (act === 'conn') { if (chan) disconnect(); else if (!connecting) connect(); }
+      else if (act === 'add') { const n = document.getElementById('lbNewBtn'); if (n) n.click(); }
+      else if (act === 'live') { if (chan) { if (live) stopLive(); else startLive(); } }
+      else if (act === 'photo') { $('nilsPhotoFile').click(); }
+      else if (act === 'tolog') { const p = load(PENDING_KEY); if (p) toLogbook(p); }
+      else if (act === 'discard') { finishPending(); log('info', 'Vorschlag verworfen'); }
+      renderHome();
+    } else if (go && window.NilsTabs) {
+      const to = go.dataset.go;
+      if (to === 'places') { window.NilsTabs.show('akku'); const el = $('obdPlaces'); if (el) el.scrollIntoView({ block: 'start' }); }
+      else window.NilsTabs.show(to);
+    }
+  });
+  homeReady = true;
 
   // Ladestand aus dem Auto in den Laderechner übernehmen und Ladestart auf jetzt setzen
   function takeIntoCalculator() {
@@ -933,6 +1053,7 @@
       if (window.NilsTabs) window.NilsTabs.badge('laden', true);
       $('obdToLog').onclick = () => toLogbook(p);
       $('obdDiscard').onclick = () => { finishPending(); log('info', 'Vorschlag verworfen'); };
+      renderHome();
       return;
     }
     if (window.NilsTabs) window.NilsTabs.badge('laden', false);
@@ -945,6 +1066,7 @@
       html += `<p class="obd-hint" style="margin-bottom:.875rem">🔌 Ladung läuft seit ${Math.round(a.soc)} % · +${nf(D.d1.kwhCharged - a.kc, 1)} kWh im Akku</p>`;
     el.innerHTML = html;
     const ok = $('obdMixedOk'); if (ok) ok.onclick = () => { store(MIXED_KEY, null); renderCharge(); };
+    renderHome();
   }
 
   // Vorschlag erledigt: aktueller Stand wird neuer Anker

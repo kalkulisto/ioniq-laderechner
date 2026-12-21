@@ -6,65 +6,103 @@ body.is-app {
   padding-bottom: max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
 }
 
-.obd-card{background:#0f172a;border:1px solid #1e293b;border-radius:1.5rem;padding:1.25rem;box-shadow:0 20px 25px -5px rgb(0 0 0/.1);margin-bottom:1.5rem}
+.obd-card{background:#161618;border:1px solid #2a2a2d;border-radius:1.5rem;padding:1.25rem;box-shadow:0 20px 25px -5px rgb(0 0 0/.1);margin-bottom:1.5rem}
 .obd-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.875rem}
 .obd-head h2{font-size:1rem;font-weight:700;color:#fff;margin:0}
-.obd-status{display:flex;align-items:center;gap:.5rem;font-size:.8125rem;font-weight:600;color:#cbd5e1}
-.obd-dot{width:.5rem;height:.5rem;border-radius:999px;background:#475569;flex-shrink:0}
+.obd-status{display:flex;align-items:center;gap:.5rem;font-size:.8125rem;font-weight:600;color:#d1d1d6}
+.obd-dot{width:.5rem;height:.5rem;border-radius:999px;background:#58585d;flex-shrink:0}
 .obd-dot.on{background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.9)}
 .obd-dot.busy{background:#fbbf24;animation:obdp 1s infinite}
 @keyframes obdp{50%{opacity:.4}}
 .obd-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.875rem}
-.obd-btn{flex:1;min-width:7rem;padding:.75rem 1rem;border-radius:.875rem;font-size:.875rem;font-weight:700;border:1px solid #334155;background:#1e293b;color:#e2e8f0;cursor:pointer}
+.obd-btn{flex:1;min-width:7rem;padding:.75rem 1rem;border-radius:.875rem;font-size:.875rem;font-weight:700;border:1px solid #3d3d41;background:#2a2a2d;color:#e5e5ea;cursor:pointer}
 .obd-btn:disabled{opacity:.35;cursor:default}
 .obd-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.25)}
 .obd-btn.live{background:#065f46;border-color:#10b981;color:#d1fae5}
 .obd-btn.small{flex:0 0 auto;min-width:0;padding:.5rem .75rem;font-size:.8125rem}
 .obd-tiles{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
-.obd-tile{border:1px solid #1e293b;border-radius:1rem;padding:.75rem .875rem;background:#020617b3}
-.obd-tile .lbl{font-size:11px;color:#94a3b8;font-weight:500}
+.obd-tile{border:1px solid #2a2a2d;border-radius:1rem;padding:.75rem .875rem;background:#0b0b0cb3}
+.obd-tile .lbl{font-size:11px;color:#a1a1a6;font-weight:500}
 .obd-tile .val{font-size:1.5rem;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:.125rem}
-.obd-tile .val small{font-size:.8125rem;font-weight:600;color:#cbd5e1;margin-left:.2rem}
-.obd-tile .sub{font-size:11px;color:#94a3b8;margin-top:.125rem;font-variant-numeric:tabular-nums}
+.obd-tile .val small{font-size:.8125rem;font-weight:600;color:#d1d1d6;margin-left:.2rem}
+.obd-tile .sub{font-size:11px;color:#a1a1a6;margin-top:.125rem;font-variant-numeric:tabular-nums}
 .obd-tile.hero{grid-column:1/-1;display:flex;align-items:center;gap:1rem}
 .obd-tile.hero .val{font-size:2.75rem}
-.obd-bar{flex:1;height:.75rem;background:#1e293b;border-radius:999px;overflow:hidden}
-.obd-bar>div{height:100%;background:linear-gradient(90deg,#3b82f6,#22d3ee);border-radius:999px;transition:width .4s}
+.obd-bar{flex:1;height:.75rem;background:#2a2a2d;border-radius:999px;overflow:hidden}
+.obd-bar>div{height:100%;background:#e5e5ea;border-radius:999px;transition:width .4s}
 .obd-pos{color:#34d399!important}.obd-warn{color:#fbbf24!important}
-.obd-h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;font-weight:500;margin:1rem 0 .5rem}
-.obd-stamp{font-size:11px;color:#64748b;text-align:right;margin-top:.625rem;font-variant-numeric:tabular-nums}
-.obd-hint{font-size:.8125rem;color:#94a3b8;line-height:1.5;margin:0}
+.obd-h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#a1a1a6;font-weight:500;margin:1rem 0 .5rem}
+.obd-stamp{font-size:11px;color:#86868b;text-align:right;margin-top:.625rem;font-variant-numeric:tabular-nums}
+.obd-hint{font-size:.8125rem;color:#a1a1a6;line-height:1.5;margin:0}
 .obd-take{margin-top:.75rem}
 details.obd-dbg{margin-top:1rem}
-details.obd-dbg>summary{cursor:pointer;list-style:none;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;font-weight:600}
+details.obd-dbg>summary{cursor:pointer;list-style:none;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#86868b;font-weight:600}
 details.obd-dbg>summary::-webkit-details-marker{display:none}
 details.obd-dbg>summary::before{content:'▸ '}
 details.obd-dbg[open]>summary::before{content:'▾ '}
-.obd-input{flex:1;min-width:8rem;background:#020617;border:1px solid #334155;border-radius:.875rem;padding:.625rem .75rem;color:#fff;font-weight:600;text-transform:uppercase;outline:none;font-size:.875rem}
-.obd-input::placeholder{text-transform:none;color:#64748b;font-weight:500}
-.obd-pre{margin:.75rem 0 0;background:#020617;border:1px solid #1e293b;border-radius:1rem;padding:.75rem;font:11px/1.5 ui-monospace,Consolas,monospace;color:#cbd5e1;white-space:pre-wrap;word-break:break-all;max-height:18rem;overflow:auto}
-.obd-pre .tx{color:#67e8f9}.obd-pre .err{color:#fca5a5}.obd-pre .info{color:#64748b}
+.obd-input{flex:1;min-width:8rem;background:#0b0b0c;border:1px solid #3d3d41;border-radius:.875rem;padding:.625rem .75rem;color:#fff;font-weight:600;text-transform:uppercase;outline:none;font-size:.875rem}
+.obd-input::placeholder{text-transform:none;color:#86868b;font-weight:500}
+.obd-pre{margin:.75rem 0 0;background:#0b0b0c;border:1px solid #2a2a2d;border-radius:1rem;padding:.75rem;font:11px/1.5 ui-monospace,Consolas,monospace;color:#d1d1d6;white-space:pre-wrap;word-break:break-all;max-height:18rem;overflow:auto}
+.obd-pre .tx{color:#67e8f9}.obd-pre .err{color:#fca5a5}.obd-pre .info{color:#86868b}
 
 /* Foto von Nils (Motiv oben im Laden-Reiter, nur App) */
-.nils-hero{position:relative;border-radius:1.5rem;overflow:hidden;margin-bottom:1rem;background:#0f172a;border:1px solid #1e293b}
+.nils-hero{position:relative;border-radius:1.5rem;overflow:hidden;margin-bottom:1rem;background:#161618;border:1px solid #2a2a2d}
 .nils-hero img{display:block;width:100%;height:13rem;object-fit:cover;object-position:center 62%}
 .nils-hero:not(.empty)>#nilsHeroBody{position:relative}
 .nils-hero:not(.empty)>#nilsHeroBody::after{content:'';position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(2,6,23,.3) 0,rgba(2,6,23,0) 28%,rgba(2,6,23,0) 62%,rgba(15,23,42,.9) 100%)}
+  background:linear-gradient(180deg,rgba(11,11,12,.3) 0,rgba(11,11,12,0) 28%,rgba(11,11,12,0) 62%,rgba(22,22,24,.9) 100%)}
 .nils-hero .tools{position:absolute;right:.625rem;top:.625rem;z-index:2;display:flex;gap:.375rem}
 .nils-hero .tools button{min-width:2.25rem;height:2.25rem;padding:0 .5rem;border-radius:999px;border:1px solid #ffffff33;
-  background:rgba(2,6,23,.55);color:#fff;font:600 .8125rem/1 Inter,system-ui,sans-serif;cursor:pointer;
+  background:rgba(11,11,12,.55);color:#fff;font:600 .8125rem/1 Inter,system-ui,sans-serif;cursor:pointer;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.nils-hero .add{display:block;width:100%;padding:1rem;background:none;border:0;color:#94a3b8;font:500 .875rem/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.nils-hero .add{display:block;width:100%;padding:1rem;background:none;border:0;color:#a1a1a6;font:500 .875rem/1.2 Inter,system-ui,sans-serif;cursor:pointer}
 .nils-hero.empty{border-style:dashed}
 
 /* Akku-Reiter: Foto, darunter eine schmale Leiste mit dem aktuellen Ladestand */
 .nils-hero.akku{margin:1rem 0 .75rem}
 .nils-hero.akku img{height:14rem}
-.nils-hero .soc{padding:.625rem 1rem .75rem;color:#fff;background:#0f172a;border-top:1px solid #1e293b}
+.nils-hero .soc{padding:.625rem 1rem .75rem;color:#fff;background:#161618;border-top:1px solid #2a2a2d}
 .nils-hero .soc:empty{display:none}
 .nils-hero .soc .row{display:flex;align-items:center;gap:.75rem}
 .nils-hero .soc .val{font-size:1.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.nils-hero .soc .val small{font-size:.8125rem;font-weight:600;color:#cbd5e1;margin-left:.15rem}
+.nils-hero .soc .val small{font-size:.8125rem;font-weight:600;color:#d1d1d6;margin-left:.15rem}
 .nils-hero .soc .obd-bar{flex:1;margin:0;height:.5rem}
-.nils-hero .soc .sub{margin-top:.3rem;font-size:.75rem;color:#94a3b8;font-variant-numeric:tabular-nums}
+.nils-hero .soc .sub{margin-top:.3rem;font-size:.75rem;color:#a1a1a6;font-variant-numeric:tabular-nums}
+
+/* ---------- Startseite „Auto“ (Reiter 1, Tesla-Stil) ---------- */
+.nils-home{margin-bottom:1.5rem;color:#e5e5ea}
+.nils-home .th-name{font-size:1.5rem;font-weight:700;color:#fff;line-height:1.2}
+.nils-home .th-car{font-size:.8125rem;color:#86868b;margin-top:.125rem;font-variant-numeric:tabular-nums}
+.nils-home .th-batt{display:flex;align-items:center;gap:.75rem;margin-top:.875rem}
+.nils-home .th-pct{font-size:1.5rem;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nils-home .th-pct small{font-size:.9rem;font-weight:600;color:#a1a1a6}
+.nils-home .obd-bar{height:.5rem;background:#2a2a2d}
+.nils-home .obd-bar>div{background:#e5e5ea}
+.nils-home .obd-bar.chg>div{background:#30d158}
+.nils-home .th-state{font-size:.8125rem;color:#a1a1a6;margin-top:.375rem}
+.nils-home .g,.nils-home b.g{color:#30d158}
+.nils-home .th-photo{position:relative;margin:.75rem -.25rem .25rem;min-height:3rem}
+.nils-home .th-photo img{display:block;width:100%;max-height:15rem;object-fit:cover;border-radius:1.25rem;
+  -webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.nils-home .th-cam{position:absolute;right:.5rem;top:.5rem;width:2.25rem;height:2.25rem;border-radius:999px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1rem;cursor:pointer}
+.nils-home .th-cam.add{position:static;width:100%;height:auto;padding:1.25rem;border:1px dashed #3d3d41;border-radius:1.25rem;background:transparent;color:#a1a1a6;font-size:.875rem}
+.nils-home .th-icons{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin:.75rem 0 1rem}
+.nils-home .th-icons>*{display:flex;flex-direction:column;align-items:center;gap:.375rem;padding:.75rem .25rem;border-radius:1rem;border:0;background:#161618;
+  color:#e5e5ea;font-size:.6875rem;font-weight:600;text-decoration:none;cursor:pointer;font-family:inherit}
+.nils-home .th-icons>*:disabled{opacity:.35;cursor:default}
+.nils-home .th-icons>.on{background:#26262a;color:#30d158}
+.nils-home .hi{width:1.5rem;height:1.5rem}
+.nils-home .th-card{background:#161618;border-radius:1.25rem;padding:1rem 1.125rem;margin-bottom:1rem}
+.nils-home .th-card[data-go]{cursor:pointer}
+.nils-home .th-ct{font-size:.75rem;color:#86868b;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.nils-home .th-cv{font-size:1.5rem;font-weight:700;color:#fff;margin-top:.25rem;font-variant-numeric:tabular-nums}
+.nils-home .th-cv small{font-size:.9rem;font-weight:600;color:#a1a1a6}
+.nils-home .th-cs{font-size:.8125rem;color:#a1a1a6;margin-top:.25rem;font-variant-numeric:tabular-nums}
+.nils-home .th-cb{display:flex;gap:.5rem;margin-top:.75rem}
+.nils-home .th-list{background:#161618;border-radius:1.25rem;overflow:hidden}
+.nils-home .th-row{display:flex;align-items:center;gap:.75rem;width:100%;padding:.9rem 1.125rem;border:0;border-top:1px solid #2a2a2d;background:transparent;color:#e5e5ea;text-align:left;cursor:pointer;font-family:inherit}
+.nils-home .th-row:first-child{border-top:0}
+.nils-home .th-row .t{font-size:.9375rem;font-weight:600;flex:0 0 auto}
+.nils-home .th-row .s{flex:1;text-align:right;font-size:.8125rem;color:#86868b;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nils-home .th-row .hi{color:#a1a1a6}
+.nils-home .th-row .ch{width:1rem;height:1rem;color:#58585d;flex:0 0 auto}

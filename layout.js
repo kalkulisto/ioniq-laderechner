@@ -1,6 +1,7 @@
 /*
  * Nils – Reiter-Layout: verteilt die vorhandenen Bereiche auf drei Reiter,
  * ohne die eigentliche App-Logik anzufassen.
+ *   🚗 Auto     – (nur App) Startseite im Stil der Tesla-App, Inhalt kommt aus obd.js
  *   ⚡ Laden    – (App: Kurzübersicht Auto) · Ladestatus · Ladedaten
  *   🔋 Akku     – Akku-Bereich (nur in der Android-App)
  *   📒 Ladebuch – Ladebuch, Statistik, Sheet-Verbindung
@@ -17,7 +18,7 @@
   const host = status.parentElement;
 
   const mk = (id) => { const d = document.createElement('div'); d.id = id; d.className = 'nils-panel'; return d; };
-  const pLaden = mk('panel-laden'), pAkku = mk('panel-akku'), pBuch = mk('panel-buch');
+  const pAuto = mk('panel-auto'), pLaden = mk('panel-laden'), pAkku = mk('panel-akku'), pBuch = mk('panel-buch');
   host.insertBefore(pLaden, status);
   host.insertBefore(pAkku, pLaden.nextSibling);
   host.insertBefore(pBuch, pAkku.nextSibling);
@@ -32,7 +33,10 @@
   // Uhrzeit-/Status-Karte nur im Laden-Reiter
   const clockBox = document.getElementById('liveClock') ? document.getElementById('liveClock').parentElement.parentElement : null;
 
+  if (isApp) host.insertBefore(pAuto, pLaden);
+  const pageHead = q('div.max-w-3xl > header');   // „Nils – Lademonitor“: auf der Startseite „Auto“ steht der Name schon dort
   const tabs = [
+    ...(isApp ? [{ id: 'auto', ic: '🚗', label: 'Auto', panel: pAuto }] : []),
     { id: 'laden', ic: '⚡', label: 'Laden', panel: pLaden },
     ...(isApp ? [{ id: 'akku', ic: '🔋', label: 'Akku', panel: pAkku }] : []),
     { id: 'buch', ic: '📒', label: 'Ladebuch', panel: pBuch },
@@ -49,6 +53,7 @@
   function show(id, scroll = true) {
     if (!tabs.some((t) => t.id === id)) id = 'laden';
     tabs.forEach((t) => { t.panel.hidden = t.id !== id; });
+    if (pageHead && isApp) pageHead.classList.toggle('nils-hide', id === 'auto');
     if (clockBox) clockBox.classList.toggle('nils-hide', id !== 'laden');
     bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
     try { localStorage.setItem('nils-tab', id); } catch (_) {}
@@ -65,6 +70,8 @@
   const newBtn = document.getElementById('lbNewBtn');
   if (newBtn) newBtn.addEventListener('click', () => show('buch', false), true);
 
-  let last = 'laden'; try { last = localStorage.getItem('nils-tab') || 'laden'; } catch (_) {}
+  // In der App ist die Startseite „Auto“ der Einstieg, im Browser bleibt es beim zuletzt offenen Reiter
+  let last = isApp ? 'auto' : 'laden';
+  if (!isApp) { try { last = localStorage.getItem('nils-tab') || 'laden'; } catch (_) {} }
   show(last, false);
 })();
