@@ -49,6 +49,7 @@
       <button type="button" class="obd-btn small" id="obdDisconnect" disabled>Trennen</button>
     </div>
     <div id="obdDash"><p class="obd-hint">Auto auf „Ready“, dann „Verbinden“. Car Scanner und nRF Connect müssen geschlossen sein. Ab dem ersten Mal verbindet die App beim Öffnen automatisch.</p></div>
+    <div id="obdPlaces"></div>
     <details class="obd-dbg">
       <summary>Rohdaten &amp; Log</summary>
       <div class="obd-row" style="margin-top:.75rem">
@@ -331,6 +332,91 @@
       d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + (r.restH != null ? ` · nach max. ${nf(r.restH, 0)} h Stand` : '');
   }
 
+  // ---------- Standort: wo das Auto zuletzt stand, und Orte Zuhause / Arbeit ----------
+  // Der Adapter liefert keine Position. Wenn die App mit dem Auto spricht, ist das Handy aber im Auto –
+  // dann gilt die Handy-Position beim letzten Lesen als Standort des Autos. Die Koordinaten bleiben nur auf dem
+  // Handy (localStorage) und gehen weder ins Ladebuch noch ins Google-Sheet.
+  // Zuhause/Arbeit: ein Ort je Knopfdruck; liegt das Auto bei einer erkannten Ladung im Umkreis, wird „Art“
+  // im Ladebuch-Formular passend vorgewählt.
+  const POS_KEY = 'nils-obd-pos', PLACES_KEY = 'nils-obd-places';
+  const PLACE_R = 250;                                            // Umkreis in Metern
+  const PLACE_NAME = { HOME: 'Zuhause', WORK: 'Arbeit' };
+  let POS = load(POS_KEY);                                        // { at, lat, lon, acc } – Ort beim letzten Lesen
+  let PLACES = load(PLACES_KEY) || {};                            // { HOME: {lat, lon}, WORK: {lat, lon} }
+  let posBusy = false, posAsk = 0, posErr = '', placeMsg = '', settingKey = null;
+
+  function getPos(opts) {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error('Standort nicht verfügbar'));
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }),
+        (e) => reject(new Error(e && e.code === 1 ? 'Standort nicht erlaubt – in den Android-Einstellungen für die App freigeben'
+          : e && e.code === 3 ? 'Standort: keine Ortung gefunden (Zeitüberschreitung)' : 'Standort nicht verfügbar')),
+        opts);
+    });
+  }
+  const dist = (a, b) => {                                        // Entfernung in Metern (Haversine)
+    const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+    const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  };
+  function placeOf(pos) {                                         // 'HOME' | 'WORK' | null – der nähere Ort im Umkreis
+    if (!pos) return null;
+    let best = null, bd = Infinity;
+    for (const k of ['HOME', 'WORK']) {
+      const q = PLACES[k]; if (!q) continue;
+      const d = dist(pos, q);
+      if (d <= PLACE_R && d < bd) { best = k; bd = d; }
+    }
+    return best;
+  }
+  const mapUrl = (p) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
+  const freshPos = () => (POS && Date.now() - POS.at < 300000 ? { lat: POS.lat, lon: POS.lon, acc: POS.acc } : null);
+
+  // Bei jedem Lesen des Autos (nicht blockierend, höchstens einmal pro Minute): Handy-Position merken
+  async function touchPos() {
+    if (posBusy || Date.now() - posAsk < 60000) return;
+    posBusy = true; posAsk = Date.now();
+    try {
+      const p = await getPos({ enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+      POS = { at: Date.now(), lat: p.lat, lon: p.lon, acc: p.acc }; store(POS_KEY, POS); posErr = '';
+    } catch (e) { posErr = e.message; }
+    finally { posBusy = false; renderPlaces(); if (load(PENDING_KEY)) renderCharge(); }
+  }
+
+  async function setPlace(k) {
+    if (settingKey) return;
+    settingKey = k; placeMsg = ''; renderPlaces();
+    try {
+      const p = await getPos({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+      if (p.acc > 300) throw new Error(`Ortung zu ungenau (± ${p.acc} m) – bitte unter freiem Himmel noch einmal versuchen`);
+      PLACES[k] = { lat: p.lat, lon: p.lon }; store(PLACES_KEY, PLACES);
+      placeMsg = `✓ ${PLACE_NAME[k]} gespeichert (± ${p.acc} m)`;
+    } catch (e) { placeMsg = '⚠ ' + e.message; }
+    settingKey = null; renderPlaces(); if (load(PENDING_KEY)) renderCharge();
+  }
+
+  function renderPlaces() {
+    const el = $('obdPlaces'); if (!el) return;
+    const row = (k) => { const q = PLACES[k]; return `<div class="obd-row" style="align-items:center;margin-bottom:.5rem">
+        <span class="obd-hint" style="flex:1;min-width:6rem">${PLACE_NAME[k]}: ${q ? '<b style="color:#e2e8f0">gespeichert</b>' : 'nicht festgelegt'}</span>
+        <button type="button" class="obd-btn small" data-place="${k}"${settingKey ? ' disabled' : ''}>${settingKey === k ? 'Ortung…' : q ? '📍 Neu setzen' : '📍 Hier ist ' + PLACE_NAME[k]}</button>
+        ${q ? `<button type="button" class="obd-btn small" data-clear="${k}" aria-label="${PLACE_NAME[k]} entfernen"${settingKey ? ' disabled' : ''}>✕</button>` : ''}</div>`; };
+    const where = placeOf(POS);
+    el.innerHTML = '<div class="obd-h3">Standort</div>' +
+      (POS ? `<p class="obd-hint">📍 Auto zuletzt hier: <b style="color:#e2e8f0">${whenText(POS.at)}</b>${where ? ' · bei ' + PLACE_NAME[where] : ''}${POS.acc > 100 ? ` (± ${POS.acc} m)` : ''}
+          · <a href="${mapUrl(POS)}" target="_blank" rel="noopener" style="color:#60a5fa">Karte öffnen ↗</a></p>`
+        : '<p class="obd-hint">Noch kein Ort gespeichert – die App merkt sich den Handy-Standort bei jedem Lesen des Autos.</p>') +
+      (posErr ? `<p class="obd-hint obd-warn" style="margin-top:.375rem">⚠ ${posErr}</p>` : '') +
+      `<p class="obd-hint" style="margin:.75rem 0 .5rem">Für die automatische Vorwahl „Zuhause“ / „Arbeit“ im Ladebuch (Umkreis ${PLACE_R} m): an den Ladeplatz stellen und den Knopf antippen.</p>` +
+      row('HOME') + row('WORK') +
+      (placeMsg ? `<p class="obd-hint${placeMsg[0] === '⚠' ? ' obd-warn' : ''}">${placeMsg}</p>` : '');
+    el.querySelectorAll('[data-place]').forEach((b) => { b.onclick = () => setPlace(b.dataset.place); });
+    el.querySelectorAll('[data-clear]').forEach((b) => {
+      b.onclick = () => { delete PLACES[b.dataset.clear]; store(PLACES_KEY, Object.keys(PLACES).length ? PLACES : null); placeMsg = ''; renderPlaces(); if (load(PENDING_KEY)) renderCharge(); };
+    });
+  }
+
   // ---------- Zell-Übersicht (96 Zellen) ----------
   // 2102 / 2103 / 2104 liefern je 32 Zellspannungen (÷ 50 V) ab Byte 6.
   // Selbsttest: höchste/niedrigste Zelle müssen zu 2101 (Byte 25–28) passen.
@@ -403,6 +489,7 @@
   }
 
   async function readAll() {
+    touchPos();                                            // Handy-Position als Ort des Autos merken (läuft nebenher)
     try { D.d1 = decode2101(await query('2101')); } catch (e) { D.d1 = null; log('err', '✕ ' + e.message); }
     try { D.d5 = decode2105(await query('2105')); } catch (e) { D.d5 = null; log('err', '✕ ' + e.message); }
     if (D.d1) { try { D.km = await readOdo(); } catch (e) { log('err', '✕ km: ' + e.message); } }
@@ -618,8 +705,9 @@
       const r = rest12();
       const v12 = r ? `<br>12 V in Ruhe: <b style="color:#e2e8f0">${nf(r.v)} V</b> ${rate12(r.v).ic} <span style="color:#64748b">(${rest12Text(r)})</span>` : '';
       const lastTxt = LAST && LAST.d5 && LAST.d5.socDisplay != null ? `<br>Zuletzt: Ladestand <b style="color:#e2e8f0">${nf(LAST.d5.socDisplay)} %</b> <span style="color:#64748b">(${whenText(LAST.at)})</span>` : '';
+      const mapTxt = POS ? `${lastTxt ? ' · ' : '<br>'}<a href="${mapUrl(POS)}" target="_blank" rel="noopener" style="color:#60a5fa">📍 Auto auf der Karte</a>` : '';
       el.innerHTML = `<div class="lbl">Auto</div>
-        <div class="top"><div class="obd-hint">${busy ? 'Verbinde mit dem Adapter…' : connected ? 'Verbunden – Auto auf „Ready“ für Akkuwerte' : 'Nicht verbunden'}${lastTxt}${v12}</div>
+        <div class="top"><div class="obd-hint">${busy ? 'Verbinde mit dem Adapter…' : connected ? 'Verbunden – Auto auf „Ready“ für Akkuwerte' : 'Nicht verbunden'}${lastTxt}${mapTxt}${v12}</div>
         ${!connected && !busy ? '<button type="button" class="obd-btn small primary" id="obdQConnect">Verbinden</button>' : ''}</div>`;
     } else if (merged() || !liveCar()) {
       // Kompakt ohne große Zahl: während des Ladens zeigt der Laderechner den echten Ladestand,
@@ -693,7 +781,7 @@
     if (!D.d1 || !D.d5) return null;
     return { at: Date.now(), soc: D.d5.socDisplay, socBms: D.d1.socBms,
              kc: D.d1.kwhCharged, kd: D.d1.kwhDischarged, h: D.d1.hours,
-             km: D.km && D.km.calibrated && !D.km.sat ? D.km.km : null };
+             km: D.km && D.km.calibrated && !D.km.sat ? D.km.km : null, pos: freshPos() };
   }
 
   function trackCharge() {
@@ -723,6 +811,12 @@
 
   const fmtDur = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; };
 
+  // Wo stand das Auto bei dieser Ladung? Position beim Lesen nach der Ladung, sonst vor der Ladung,
+  // sonst die zuletzt gemerkte Position (wenn sie nicht älter als die Ladung ist)
+  function chargePlace(p) {
+    return placeOf(p.end.pos || p.start.pos || (POS && POS.at >= p.end.at - 60000 ? POS : null));
+  }
+
   function renderCharge() {
     const el = $('obdCharge');
     const p = load(PENDING_KEY);
@@ -733,7 +827,7 @@
         <div class="obd-tile" style="border-color:#2563eb;margin-bottom:.875rem">
           <div class="lbl">Ladung erkannt</div>
           <div class="val">${Math.round(p.start.soc)} → ${Math.round(p.end.soc)}<small>%</small></div>
-          <div class="sub">+${nf(p.kwh, 1)} kWh im Akku · Dauer ca. ${fmtDur(p.hours)} · ${new Date(p.end.at).toLocaleDateString('de-DE')}</div>
+          <div class="sub">+${nf(p.kwh, 1)} kWh im Akku · Dauer ca. ${fmtDur(p.hours)} · ${new Date(p.end.at).toLocaleDateString('de-DE')}${chargePlace(p) ? ' · 📍 ' + PLACE_NAME[chargePlace(p)] : ''}</div>
           ${moved ? '<div class="sub obd-warn" style="margin-top:.5rem">⚠ Seit dieser Ladung wurde gefahren oder geladen. Weitere Ladungen bitte von Hand eintragen – sonst gehen sie verloren.</div>' : ''}
           <div class="obd-row" style="margin:.75rem 0 0">
             <button type="button" class="obd-btn primary" id="obdToLog">Ins Ladebuch</button>
@@ -799,6 +893,8 @@
     if (p.end.km != null) set('lbOdo', p.end.km);
     const avgKw = p.hours > 0 ? p.kwh / p.hours : 0;
     const mode = document.getElementById('lbMode');
+    const place = chargePlace(p);                                  // Auto stand bei Zuhause/Arbeit → „Art“ vorwählen
+    if (mode && place) { mode.value = place; mode.dispatchEvent(new Event('change', { bubbles: true })); }
     if (mode && avgKw > 11 && !/^DC|HPC/.test(mode.value)) { mode.value = 'DC50'; mode.dispatchEvent(new Event('change', { bubbles: true })); }
     const note = document.getElementById('lbNote');
     if (note && !note.value) note.value = `Akku +${nf(p.kwh, 1)} kWh (OBD)`;
@@ -944,6 +1040,7 @@
   };
   setStatus('off', 'Nicht verbunden');
   renderCharge();
+  renderPlaces();
 
   // Beim Öffnen der App (und beim Zurückkehren) automatisch verbinden, sobald einmal geklappt –
   // so entsteht der Schnappschuss für die Lade-Erkennung, ohne dass du daran denken musst

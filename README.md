@@ -10,7 +10,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Web-App (ohne Akkuwerte)** | https://kalkulisto.github.io/ioniq-laderechner/ |
 | **OBD-Adapter** | Vgate iCar Pro 2S (Bluetooth LE, ELM327 v2.3) |
 
-**Stand:** 20.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
+**Stand:** 21.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
 > **Für andere Ioniq-Fahrer:** Gern ausprobieren – privates Bastelprojekt, **ohne Gewähr**, nicht im
 > Play Store. Passt zum **Ioniq Elektro vFL 28 kWh** (2016–2019). Beim Facelift 38 kWh und anderen
@@ -90,7 +90,9 @@ auch am PC/Tablet nutzen willst.
    **Kilometerstand** antippen → Tachostand eingeben. Erst danach trägt die App km automatisch ein.
 4. **Ladebuch übernehmen:** Ladebuch → Google-Sheet-Verbindung → URL + Token eintragen →
    **Speichern & testen** → **Aus Sheet laden**.
-5. Optional **ntfy** einrichten (siehe unten).
+5. **Orte festlegen** (optional, spart ein Tippen im Ladebuch): Akku → ganz unten **Standort** → am Ladeplatz zu Hause
+   **„📍 Hier ist Zuhause“**, auf der Arbeit **„📍 Hier ist Arbeit“**. Beim ersten Mal fragt Android nach der **Standort**-Freigabe → erlauben.
+6. Optional **ntfy** einrichten (siehe unten).
 
 ## Die drei Reiter
 
@@ -100,11 +102,13 @@ auch am PC/Tablet nutzen willst.
   Der große Ladestand steht hier nur, wenn das Auto verbunden ist und **nicht lädt**. Beim Laden zeigt ihn
   der **Laderechner** darunter (siehe unten), die Auto-Karte ist dann eine schmale Zeile. Ohne Verbindung steht
   der letzte Stand klein als Text („Ladestand 91 % · Werte von 07:59“). Ist das Auto aus oder die App frisch gestartet:
-  „Zuletzt: Ladestand 91 % (19.12. 18:32)“ und die letzte **12-V-Ruhespannung** mit Bewertung. Darunter:
+  „Zuletzt: Ladestand 91 % (19.12. 18:32)“, ein Link **„📍 Auto auf der Karte“** (siehe Akku-Reiter, Standort) und die letzte
+  **12-V-Ruhespannung** mit Bewertung. Darunter:
   - **„Laderechner: Start xx % ab jetzt“** – übernimmt den echten Ladestand als Start und
     setzt den Ladestart auf jetzt.
   - **🔌 Ladung läuft seit xx % · +x kWh im Akku** während des Ladens.
-  - Blauer Kasten **„Ladung erkannt“** nach dem Laden → **Ins Ladebuch** / **Verwerfen**.
+  - Blauer Kasten **„Ladung erkannt“** nach dem Laden → **Ins Ladebuch** / **Verwerfen**. Stand das Auto bei Zuhause oder Arbeit,
+    steht dort „📍 Zuhause“ bzw. „📍 Arbeit“ – und die **Art** im Ladebuch ist schon passend vorgewählt.
 - **Ladestand / Laderechner** – Prognose aus Startzeit, Start-% und Ladeleistung, mit Fertig-Zeit.
   **Ist das Auto verbunden und lädt** (Werte jünger als 3 Min.), steht dort der **echte Ladestand** („Ladestand · live aus dem
   Auto“) samt Balken, kWh-Kacheln und Fertig-Zeit aus der echten Leistung. Sonst bleibt es die **Schätzung**
@@ -122,6 +126,14 @@ Verbinden / ▶ Live / Trennen, Kacheln mit allen Akkuwerten, zuklappbar
 Kommst du in die App zurück und die Verbindung steht noch, liest Nils von selbst neu (wenn die Werte älter als 30 s sind).
 Klappt das Lesen der Zellen nicht, steht der Grund als Text in der Karte – „Zellen lesen“ versucht es erneut.
 
+**Standort** (ganz unten): Der Ioniq vFL kennt seine Position nicht über den OBD-Stecker. Nils merkt sich deshalb bei jedem Lesen
+die **Position deines Handys** – es ist ja im Auto. Angezeigt wird „📍 Auto zuletzt hier: heute 08:48 · bei Zuhause“ mit
+**„Karte öffnen ↗“** (öffnet Google Maps). Das ist der Ort des **letzten Lesens**, kein Live-Standort: Nimmt jemand anderes das Auto
+oder war dein Handy nicht dabei, stimmt der Ort nicht mehr. Darunter legst du **Zuhause** und **Arbeit** fest (Knopf **„📍 Hier ist …“**
+am Ladeplatz; **Neu setzen** überschreibt, **✕** löscht). Liegt das Auto bei einer erkannten Ladung im Umkreis von **250 m** um einen dieser
+Orte, wählt „Ins Ladebuch“ die **Art** (Zuhause (AC) / Arbeit (AC)) selbst vor. Die Koordinaten bleiben auf dem Handy –
+sie gehen weder ins Ladebuch noch ins Google-Sheet.
+
 ### 📒 Ladebuch
 
 Oben die **Ladungen** (die letzten 5, „Alle x anzeigen“ zeigt den Rest), darunter Statistik, Monatsübersicht und Verbrauch,
@@ -138,9 +150,10 @@ unten CSV und Google-Sheet-Verbindung.
    (der Akku schläft nach dem Abziehen).
 5. Blauer Kasten **„Ladung erkannt“** → **Ins Ladebuch** → Datum, Start-/Ende-%, Dauer und km
    sind ausgefüllt, Notiz enthält „Akku +x kWh (OBD)“ → **kWh von der Wallbox** eintragen → **Speichern**.
-6. **Auf der Arbeit** (keine kWh-Anzeige): Art auf **Arbeit (AC)** stellen – Nils trägt die kWh
+   Sind Zuhause und Arbeit festgelegt, ist die **Art** schon passend gesetzt (am Kasten steht „📍 Zuhause“ / „📍 Arbeit“).
+6. **Auf der Arbeit** (keine kWh-Anzeige): Art **Arbeit (AC)** – Nils trägt die kWh
    **geschätzt** ein (Akku-kWh × dein Ladeverlust von zu Hause). Einfach **Speichern**. Hast du doch eine
-   Anzeige, überschreib den Wert – dann gilt deiner.
+   Anzeige, überschreib den Wert – dann gilt deiner. Ohne festgelegte Orte stellst du die Art von Hand um.
 
 ### Schnelllader (DC 50 / HPC)
 
@@ -341,6 +354,7 @@ Ohne Tabelle: CSV exportieren / importieren.
 | km-Abgleich | Gerät (`nils-obd-odo`) | nach Neuinstallation neu abgleichen |
 | 12-V-Ruhewerte (ein Wert je Tag, bis 400 Tage), letzter Wachzeitpunkt | Gerät (`nils-obd-12v`, `nils-obd-awake`) + Google-Tabelle (Blatt 12V) | Abgleich über die Ladebuch-Verbindung |
 | Letzter Akku-Stand (für die Anzeige ohne Verbindung) | Gerät (`nils-obd-last`) | wird beim Lesen laufend aktualisiert |
+| Position beim letzten Lesen, Orte Zuhause/Arbeit | Gerät (`nils-obd-pos`, `nils-obd-places`) | bleibt auf dem Handy, kein Sheet-Abgleich; nach Neuinstallation Orte neu setzen |
 | Zellspannungen (1 Schnappschuss pro Tag, 90 Tage) | Gerät (`nils-obd-cells`) | – |
 | Geplante Benachrichtigung | ntfy.sh (max. 3 Tage) | – |
 
@@ -363,6 +377,9 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | Android Auto: „Akku antwortet nicht“ | Auto ist nicht auf Ready (z. B. nur Zündung an) |
 | Fehlercodes | mit Car Scanner lesen („Diagnosefehlercodes“). **Nicht löschen** – sonst Kilometerstand in Nils neu abgleichen |
 | „App nicht installiert“ beim Update | alte App deinstallieren, neu installieren (Ladebuch danach „Aus Sheet laden“) |
+| Standort: „nicht erlaubt“ | Android → Einstellungen → Apps → Nils → Berechtigungen → **Standort** erlauben („Nur während der Nutzung“ reicht, „genau“ aktiv) |
+| Standort: „Zeitüberschreitung“ / „zu ungenau“ | Ortung braucht freien Himmel oder ein paar Sekunden – am Fenster/draußen nochmal; Standortdienst des Handys an? |
+| Art im Ladebuch nicht vorgewählt | Orte nicht festgelegt, Auto stand außerhalb von 250 m, oder beim Lesen gab es keine Ortung (Standort erlaubt?) |
 | Ladung fehlt in der Tabelle | App öffnen – der Abgleich schickt sie nach; sonst „Alle hochladen“ |
 | Adapter abziehen? | Im Alltag nein (Schlafstrom ≈ 3 mA). Bei Standzeiten ab 1–2 Wochen, schwacher 12-V-Batterie oder in der Werkstatt ja |
 | Alte Version (Web-App) | App mit Internet öffnen, schließen, erneut öffnen |
@@ -525,7 +542,17 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
   (> 2 %), lässt sich keine Ladung ableiten → Kasten „Ladung nicht erkannt“ im Laden-Reiter, bis **Verstanden** oder
   Speichern/Verwerfen eines Vorschlags ihn löscht.
 - „Ins Ladebuch“: öffnet das normale Formular, setzt Datum, Start/Ende, Dauer, km, Notiz „Akku +x kWh (OBD)“,
-  kWh leer (Platzhalter „Wallbox-kWh“); Durchschnitt > 11 kW → Art „DC 50“.
+  kWh leer (Platzhalter „Wallbox-kWh“); steht das Auto bei einem festgelegten Ort → Art `HOME`/`WORK` (siehe unten);
+  Durchschnitt > 11 kW → Art „DC 50“ (gewinnt, auch bei einem Ort).
+- **Standort** (`obd.js`, Abschnitt „Standort“): `touchPos()` fragt bei jedem `readAll()` (nicht blockierend, höchstens 1×/min)
+  `navigator.geolocation.getCurrentPosition` (hohe Genauigkeit, 15 s, `maximumAge` 30 s) und speichert `nils-obd-pos` =
+  `{at, lat, lon, acc}`. Die Capacitor-WebView fragt die Android-Berechtigung selbst an
+  (`BridgeWebChromeClient.onGeolocationPermissionsShowPrompt`); `ACCESS_FINE/COARSE_LOCATION` stehen im Manifest (auch vom BLE-Plugin).
+  Der Schnappschuss trägt `pos` (Position, wenn jünger als 5 min). `chargePlace(p)` nimmt `p.end.pos`, sonst `p.start.pos`, sonst
+  `POS` (wenn nicht älter als das Ladeende) und liefert über `placeOf()` den **näheren** Ort im Umkreis `PLACE_R` = 250 m
+  (Haversine) aus `nils-obd-places` = `{HOME:{lat,lon}, WORK:{lat,lon}}`. „Hier ist …“ nimmt eine frische Position
+  (`maximumAge` 0) und lehnt Genauigkeiten > 300 m ab. Karte: `https://www.google.com/maps/search/?api=1&query=lat,lon`
+  (Capacitor öffnet fremde Links per Intent in Maps).
 - **Schätzung Arbeit:** Steht/wechselt die Art auf `WORK` und ist kWh leer (oder noch der Schätzwert), setzt
   `obd.js` kWh = Akku-kWh × Faktor (1 Nachkommastelle) und hängt „· Netz geschätzt ×f“ an die Notiz.
   Zurück auf andere Art → Feld wieder leer; Eingabe von Hand → Schätzung samt Notiz-Zusatz entfällt.
@@ -551,6 +578,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 21.12.2026 | **Standort:** Handy-Position beim letzten Lesen als „Auto zuletzt hier“ mit Karten-Link (Akku-Reiter, Laden-Karte ohne Verbindung) · Orte **Zuhause/Arbeit** per Knopf festlegen → die **Art** im Ladebuch wird bei erkannter Ladung automatisch vorgewählt (Umkreis 250 m); Koordinaten bleiben auf dem Handy |
 | 20.12.2026 | Hinweis „keine Live-Werte …“ unter „Zuletzt gelesen“ entfernt; Verbrauchskachel als Näherung beschriftet |
 | 20.12.2026 | Kachel **Verbrauch (Lebenszeit)** in „Lebenszeit & Kilometer“ (Entladen ÷ km × 100) |
 | 20.12.2026 | **12-V-Werte im Google-Sheet** (Blatt „12V“, Script-Update nötig; Wiederherstellung nach Handywechsel) · Ruhewerte: **nur der erste Wert je Tag** (vorher füllten 57 Messungen in 4 Tagen das 60er-Limit) · **letzter Akku-Stand bleibt sichtbar**, auch bei Auto aus und nach App-Neustart |
