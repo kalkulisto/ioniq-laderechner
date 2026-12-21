@@ -343,7 +343,7 @@
   const PLACE_NAME = { HOME: 'Zuhause', WORK: 'Arbeit' };
   let POS = load(POS_KEY);                                        // { at, lat, lon, acc } – Ort beim letzten Lesen
   let PLACES = load(PLACES_KEY) || {};                            // { HOME: {lat, lon}, WORK: {lat, lon} }
-  let posBusy = false, posAsk = 0, posErr = '', placeMsg = '', settingKey = null;
+  let posBusy = false, posAsk = 0, posErr = '', placeMsg = '', settingKey = null, coordText = '', coordOpen = false;
 
   function getPos(opts) {
     return new Promise((resolve, reject) => {
@@ -384,6 +384,30 @@
     finally { posBusy = false; renderPlaces(); if (load(PENDING_KEY)) renderCharge(); }
   }
 
+  // Koordinaten aus Google Maps: „50.8572372,7.6967729“, „50,857 7,696“ oder „50°51'26.1"N 7°41'48.4"E“
+  function parseCoords(t) {
+    t = String(t || '');
+    const dms = [...t.matchAll(/(\d{1,3})\s*°\s*(?:(\d{1,2})\s*['′]\s*)?(?:(\d{1,2}(?:[.,]\d+)?)\s*["″”]\s*)?([NSEW])/gi)];
+    let lat, lon;
+    if (dms.length === 2) {
+      for (const x of dms) {
+        const v = (+x[1] + (+x[2] || 0) / 60 + (parseFloat(String(x[3] || '0').replace(',', '.')) || 0) / 3600) * (/[SW]/i.test(x[4]) ? -1 : 1);
+        if (/[NS]/i.test(x[4])) lat = v; else lon = v;
+      }
+    } else {
+      const n = t.match(/-?\d+(?:[.,]\d+)?/g);
+      if (n && n.length === 2) { lat = parseFloat(n[0].replace(',', '.')); lon = parseFloat(n[1].replace(',', '.')); }
+    }
+    return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+  }
+  function setCoords(k) {
+    const c = parseCoords(coordText);
+    if (!c) { placeMsg = '⚠ Koordinaten nicht erkannt – z. B. 50.8572, 7.6967 (in Google Maps kopiert)'; renderPlaces(true); return; }
+    PLACES[k] = { lat: c.lat, lon: c.lon }; store(PLACES_KEY, PLACES);
+    placeMsg = `✓ ${PLACE_NAME[k]} gespeichert (Koordinaten)`; coordText = '';
+    renderPlaces(true); if (load(PENDING_KEY)) renderCharge();
+  }
+
   async function setPlace(k) {
     if (settingKey) return;
     settingKey = k; placeMsg = ''; renderPlaces();
@@ -396,8 +420,9 @@
     settingKey = null; renderPlaces(); if (load(PENDING_KEY)) renderCharge();
   }
 
-  function renderPlaces() {
+  function renderPlaces(force) {
     const el = $('obdPlaces'); if (!el) return;
+    if (!force && document.activeElement && document.activeElement.id === 'obdCoordIn') return;   // nicht unter den Fingern neu zeichnen
     const row = (k) => { const q = PLACES[k]; return `<div class="obd-row" style="align-items:center;margin-bottom:.5rem">
         <span class="obd-hint" style="flex:1;min-width:6rem">${PLACE_NAME[k]}: ${q ? '<b style="color:#e2e8f0">gespeichert</b>' : 'nicht festgelegt'}</span>
         <button type="button" class="obd-btn small" data-place="${k}"${settingKey ? ' disabled' : ''}>${settingKey === k ? 'Ortung…' : q ? '📍 Neu setzen' : '📍 Hier ist ' + PLACE_NAME[k]}</button>
@@ -410,7 +435,15 @@
       (posErr ? `<p class="obd-hint obd-warn" style="margin-top:.375rem">⚠ ${posErr}</p>` : '') +
       `<p class="obd-hint" style="margin:.75rem 0 .5rem">Für die automatische Vorwahl „Zuhause“ / „Arbeit“ im Ladebuch (Umkreis ${PLACE_R} m): an den Ladeplatz stellen und den Knopf antippen.</p>` +
       row('HOME') + row('WORK') +
+      `<details id="obdCoord"${coordOpen ? ' open' : ''} style="margin:.25rem 0 .625rem"><summary class="obd-hint" style="cursor:pointer">Oder Koordinaten einfügen</summary>
+        <p class="obd-hint" style="margin:.5rem 0">In Google Maps den Ladeplatz lange antippen, die Koordinaten oben im Suchfeld kopieren und hier einfügen.</p>
+        <div class="obd-row" style="margin-bottom:.5rem"><input class="obd-input" id="obdCoordIn" placeholder="50.8572, 7.6967" autocomplete="off" inputmode="text" style="text-transform:none"></div>
+        <div class="obd-row"><button type="button" class="obd-btn small" data-coord="HOME">Als Zuhause</button><button type="button" class="obd-btn small" data-coord="WORK">Als Arbeit</button></div></details>` +
       (placeMsg ? `<p class="obd-hint${placeMsg[0] === '⚠' ? ' obd-warn' : ''}">${placeMsg}</p>` : '');
+    const ci = $('obdCoordIn'), cd = $('obdCoord');
+    if (ci) { ci.value = coordText; ci.oninput = () => { coordText = ci.value; }; }
+    if (cd) cd.ontoggle = () => { coordOpen = cd.open; };
+    el.querySelectorAll('[data-coord]').forEach((b) => { b.onclick = () => setCoords(b.dataset.coord); });
     el.querySelectorAll('[data-place]').forEach((b) => { b.onclick = () => setPlace(b.dataset.place); });
     el.querySelectorAll('[data-clear]').forEach((b) => {
       b.onclick = () => { delete PLACES[b.dataset.clear]; store(PLACES_KEY, Object.keys(PLACES).length ? PLACES : null); placeMsg = ''; renderPlaces(); if (load(PENDING_KEY)) renderCharge(); };

@@ -91,7 +91,7 @@ auch am PC/Tablet nutzen willst.
 4. **Ladebuch übernehmen:** Ladebuch → Google-Sheet-Verbindung → URL + Token eintragen →
    **Speichern & testen** → **Aus Sheet laden**.
 5. **Orte festlegen** (optional, spart ein Tippen im Ladebuch): Akku → ganz unten **Standort** → am Ladeplatz zu Hause
-   **„📍 Hier ist Zuhause“**, auf der Arbeit **„📍 Hier ist Arbeit“**. Beim ersten Mal fragt Android nach der **Standort**-Freigabe → erlauben.
+   **„📍 Hier ist Zuhause“**, auf der Arbeit **„📍 Hier ist Arbeit“** (oder von überall per **Koordinaten einfügen**). Beim ersten Mal fragt Android nach der **Standort**-Freigabe → erlauben.
 6. Optional **ntfy** einrichten (siehe unten).
 
 ## Die drei Reiter
@@ -130,7 +130,8 @@ Klappt das Lesen der Zellen nicht, steht der Grund als Text in der Karte – „
 die **Position deines Handys** – es ist ja im Auto. Angezeigt wird „📍 Auto zuletzt hier: heute 08:48 · bei Zuhause“ mit
 **„Karte öffnen ↗“** (öffnet Google Maps). Das ist der Ort des **letzten Lesens**, kein Live-Standort: Nimmt jemand anderes das Auto
 oder war dein Handy nicht dabei, stimmt der Ort nicht mehr. Darunter legst du **Zuhause** und **Arbeit** fest (Knopf **„📍 Hier ist …“**
-am Ladeplatz; **Neu setzen** überschreibt, **✕** löscht). Liegt das Auto bei einer erkannten Ladung im Umkreis von **250 m** um einen dieser
+am Ladeplatz; **Neu setzen** überschreibt, **✕** löscht). Von überall geht es auch per **„Oder Koordinaten einfügen“**: In Google Maps den
+Ladeplatz lange antippen, die Koordinaten oben im Suchfeld kopieren, einfügen und **Als Zuhause** / **Als Arbeit** antippen. Liegt das Auto bei einer erkannten Ladung im Umkreis von **250 m** um einen dieser
 Orte, wählt „Ins Ladebuch“ die **Art** (Zuhause (AC) / Arbeit (AC)) selbst vor. Die Koordinaten bleiben auf dem Handy –
 sie gehen weder ins Ladebuch noch ins Google-Sheet.
 
@@ -551,7 +552,8 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
   Der Schnappschuss trägt `pos` (Position, wenn jünger als 5 min). `chargePlace(p)` nimmt `p.end.pos`, sonst `p.start.pos`, sonst
   `POS` (wenn nicht älter als das Ladeende) und liefert über `placeOf()` den **näheren** Ort im Umkreis `PLACE_R` = 250 m
   (Haversine) aus `nils-obd-places` = `{HOME:{lat,lon}, WORK:{lat,lon}}`. „Hier ist …“ nimmt eine frische Position
-  (`maximumAge` 0) und lehnt Genauigkeiten > 300 m ab. Karte: `https://www.google.com/maps/search/?api=1&query=lat,lon`
+  (`maximumAge` 0) und lehnt Genauigkeiten > 300 m ab. Alternativ `parseCoords()`: Dezimalgrad („50.8572,7.6967“, auch mit Komma als
+  Dezimaltrenner) oder Grad/Minuten/Sekunden mit N/S/E/W; genau zwei Werte, Breite ≤ 90°, Länge ≤ 180°, sonst Fehlermeldung. Karte: `https://www.google.com/maps/search/?api=1&query=lat,lon`
   (Capacitor öffnet fremde Links per Intent in Maps).
 - **Schätzung Arbeit:** Steht/wechselt die Art auf `WORK` und ist kWh leer (oder noch der Schätzwert), setzt
   `obd.js` kWh = Akku-kWh × Faktor (1 Nachkommastelle) und hängt „· Netz geschätzt ×f“ an die Notiz.
@@ -578,6 +580,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 21.12.2026 | Orte auch per **Koordinaten einfügen** (aus Google Maps kopiert) statt nur vor Ort |
 | 21.12.2026 | **Standort:** Handy-Position beim letzten Lesen als „Auto zuletzt hier“ mit Karten-Link (Akku-Reiter, Laden-Karte ohne Verbindung) · Orte **Zuhause/Arbeit** per Knopf festlegen → die **Art** im Ladebuch wird bei erkannter Ladung automatisch vorgewählt (Umkreis 250 m); Koordinaten bleiben auf dem Handy |
 | 20.12.2026 | Hinweis „keine Live-Werte …“ unter „Zuletzt gelesen“ entfernt; Verbrauchskachel als Näherung beschriftet |
 | 20.12.2026 | Kachel **Verbrauch (Lebenszeit)** in „Lebenszeit & Kilometer“ (Entladen ÷ km × 100) |
