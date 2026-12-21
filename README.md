@@ -124,9 +124,9 @@ Ein **blauer Punkt** am Reiter zeigt eine erkannte, noch nicht eingetragene Ladu
 
 ### 🔋 Akku (nur App)
 
-Verbinden / ▶ Live / Trennen. Hast du ein **Foto** gewählt (Laden-Reiter), steht es oben im Akku-Reiter **mit dem aktuellen Ladestand**
-darauf (große Zahl, Balken, „BMS x %“, beim Laden „lädt x kW“; ohne Verbindung der letzte Stand mit Zeit) – die große Ladestand-Kachel
-entfällt dann, weil dieselbe Zahl schon auf dem Foto steht. Ohne Foto bleibt es bei der Kachel. Danach Kacheln mit allen Akkuwerten, zuklappbar
+Verbinden / ▶ Live / Trennen. Hast du ein **Foto** gewählt (Laden-Reiter), steht es oben im Akku-Reiter, darunter eine schmale Leiste **mit dem aktuellen Ladestand**
+(Zahl, Balken, „BMS x %“, beim Laden „lädt x kW“; ohne Verbindung der letzte Stand mit Zeit) – die große Ladestand-Kachel
+entfällt dann, weil dieselbe Zahl schon in der Leiste steht. Ohne Foto bleibt es bei der Kachel. Danach Kacheln mit allen Akkuwerten, zuklappbar
 **„Lebenszeit & Kilometer“**, **„Zellen (96)“** und **„Rohdaten & Log“** (Hex-Antworten, Log, eigene Befehle, Kopieren).
 **Live** liest etwa alle 3 Sekunden neu (die Zellen nur, wenn „Zellen“ aufgeklappt ist).
 Kommst du in die App zurück und die Verbindung steht noch, liest Nils von selbst neu (wenn die Werte älter als 30 s sind).
@@ -556,7 +556,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
   Das `<input type="file" accept="image/*">` öffnet in der Capacitor-WebView den Android-Auswahldialog; `shrinkPhoto()` zeichnet das Bild
   auf ein Canvas (max. 1200 px breit, EXIF-Drehung übernimmt der Browser) und speichert `toDataURL('image/jpeg', 0.82)` als Rohstring in
   `nils-obd-photo`. Im Akku-Reiter zeichnet `renderHero()` dasselbe Bild einmal in `#obdAkkuHero`; `akkuSoc(a, c, old)` aktualisiert aus
-  `renderDash()` nur den Text darüber (Anzeige-SoC `c.socDisplay`, BMS-SoC, Ladeleistung bei `power < -0,05 kW`), und `renderDash()` lässt
+  `renderDash()` nur den Text der Leiste unter dem Bild (Anzeige-SoC `c.socDisplay`, BMS-SoC, Ladeleistung bei `power < -0,05 kW`), und `renderDash()` lässt
   die große Ladestand-Kachel weg, solange `photoOn` gilt. Schlägt das Speichern fehl (Datei kein Bild, Speicher voll), bleibt ein vorhandenes Foto und eine Warnung erscheint.
 - **Standort** (`obd.js`, Abschnitt „Standort“): `touchPos()` fragt bei jedem `readAll()` (nicht blockierend, höchstens 1×/min)
   `navigator.geolocation.getCurrentPosition` (hohe Genauigkeit, 15 s, `maximumAge` 30 s) und speichert `nils-obd-pos` =
@@ -593,7 +593,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
-| 21.12.2026 | Ladestand auf dem Foto kleiner gesetzt, damit er das Auto weniger überdeckt |
+| 21.12.2026 | Ladestand im Akku-Reiter als **schmale Leiste unter dem Foto** statt auf dem Bild (überdeckt das Auto nicht mehr) |
 | 21.12.2026 | **Foto im Akku-Reiter** mit aktuellem Ladestand (ersetzt dort die große Ladestand-Kachel) |
 | 21.12.2026 | **Foto von Nils** als Motiv oben im Laden-Reiter (selbst gewählt, nur auf dem Handy gespeichert) |
 | 21.12.2026 | Orte auch per **Koordinaten einfügen** (aus Google Maps kopiert) statt nur vor Ort |
