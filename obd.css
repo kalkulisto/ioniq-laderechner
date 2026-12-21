@@ -63,10 +63,10 @@ details.obd-dbg[open]>summary::before{content:'▾ '}
 .nils-hero.akku img{height:15rem}
 .nils-hero.akku::after{content:'';position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(2,6,23,.2) 0,rgba(2,6,23,0) 30%,rgba(2,6,23,.35) 55%,rgba(2,6,23,.92) 100%)}
-.nils-hero .soc{position:absolute;left:1rem;right:1rem;bottom:.75rem;z-index:2;color:#fff}
+.nils-hero .soc{position:absolute;left:1rem;right:1rem;bottom:.625rem;z-index:2;color:#fff}
 .nils-hero .soc:empty{display:none}
-.nils-hero .soc .row{display:flex;align-items:center;gap:.875rem}
-.nils-hero .soc .val{font-size:2.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.nils-hero .soc .val small{font-size:1rem;font-weight:600;color:#cbd5e1;margin-left:.15rem}
-.nils-hero .soc .obd-bar{flex:1;margin:0}
-.nils-hero .soc .sub{margin-top:.375rem;font-size:.8125rem;color:#cbd5e1;font-variant-numeric:tabular-nums}
+.nils-hero .soc .row{display:flex;align-items:center;gap:.75rem}
+.nils-hero .soc .val{font-size:1.625rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.nils-hero .soc .val small{font-size:.8125rem;font-weight:600;color:#cbd5e1;margin-left:.15rem}
+.nils-hero .soc .obd-bar{flex:1;margin:0;height:.5rem}
+.nils-hero .soc .sub{margin-top:.25rem;font-size:.75rem;color:#cbd5e1;font-variant-numeric:tabular-nums}

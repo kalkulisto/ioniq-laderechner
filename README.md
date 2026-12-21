@@ -593,6 +593,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 21.12.2026 | Ladestand auf dem Foto kleiner gesetzt, damit er das Auto weniger überdeckt |
 | 21.12.2026 | **Foto im Akku-Reiter** mit aktuellem Ladestand (ersetzt dort die große Ladestand-Kachel) |
 | 21.12.2026 | **Foto von Nils** als Motiv oben im Laden-Reiter (selbst gewählt, nur auf dem Handy gespeichert) |
 | 21.12.2026 | Orte auch per **Koordinaten einfügen** (aus Google Maps kopiert) statt nur vor Ort |
