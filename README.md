@@ -142,6 +142,10 @@ Es geht nichts verloren: alles, was es vorher gab, steht unverändert in den and
     Status „Zuletzt gelesen“. Ohne so einen Stand (oder wenn du den Ladestart danach gesetzt hast) bleibt es die **Schätzung**
     („Geschätzter Ladestand“) – z. B. beim Schnellladen ohne Verbindung.
   So gibt es immer nur **eine** große Zahl.
+  Auch der **Start-Ladestand** (und der Ladestart = jetzt) wird automatisch auf den echten Stand gesetzt, solange das Auto verbunden ist
+  und in dieser Verbindung noch nicht geladen wurde – der Knopf „Start xx % ab jetzt“ ist dann nur noch Handarbeit. Sobald die Ladung
+  läuft (oder lief), bleibt der Start stehen, damit „Nachgeladen“ stimmt. Verbindest du erst mitten in der Ladung, trägst du den Start
+  wie bisher selbst ein.
 - Die **Uhrzeit-Karte** oben (Uhr, Lade-Status) gibt es nur in diesem Reiter.
 - **Ladedaten anpassen** – AC/DC, Ladestart, Ladeleistung, Start-%, Ziel, Feineinstellung, ntfy.
 
@@ -445,7 +449,7 @@ Kommunikation zwischen den Modulen: `obd.js` sendet nach jedem Lesen das Event `
 `index.html` ruft am Ende jeder Laderechner-Berechnung (1×/s) `window.NilsCalcHook({startSoc, targetSoc, capacity, mode, stopped, startMs})`
 auf – `obd.js` setzt darin den echten Ladestand ein (`realSoc()`: verbunden mit Werten < 3 Min. = live, auch ohne Laden → Status „Lädt nicht“;
 sonst `nils-obd-last`, wenn `LAST.at > startMs`, also neuer als der Ladestart des Laderechners; AC beim Laden: Fertig-Zeit aus echter
-Leistung (< −0,3 kW), DC: nur Zahlen/Balken). Die Auto-Karte im Laden-Reiter wird bei Verbindung immer kompakt (`merged()` = `liveCar()`). `layout.js` verschiebt `#lbListDetails` über die Statistik und blendet
+Leistung (< −0,3 kW), DC: nur Zahlen/Balken). Zusätzlich ruft der Hook `takeIntoCalculator()` (einmal je geändertem gerundeten Stand), solange `live && !sawCharging` und das Feld nicht fokussiert ist. Die Auto-Karte im Laden-Reiter wird bei Verbindung immer kompakt (`merged()` = `liveCar()`). `layout.js` verschiebt `#lbListDetails` über die Statistik und blendet
 die Uhrzeit-Karte (`#liveClock`-Container, Klasse `nils-hide`) außerhalb des Laden-Reiters aus.
 `layout.js` legt in der App zusätzlich `#panel-auto` an (erster Reiter, Start immer dort, im Browser nicht vorhanden; der Seitenkopf „Nils – Lademonitor“
 wird dort ausgeblendet). `obd.js` füllt ihn in `renderHome()` (Aufruf am Ende von `renderQuick`, `renderHero`, `renderPlaces`, `renderCharge`;
@@ -631,6 +635,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 22.12.2026 | **Start-Ladestand automatisch** = echter Stand (verbunden, noch keine Ladung in dieser Verbindung) |
 | 22.12.2026 | **Laden-Reiter zeigt den echten Ladestand**, wenn er bekannt ist: verbunden immer (auch ohne Laden: „Lädt nicht“), sonst der letzte gelesene Stand, falls neuer als der Ladestart; vorher blieb die Schätzung stehen (z. B. 100 % bei echten 91 %) |
 | 21.12.2026 | Startseite, Zeile **Klima**: bei „Ready“ Innen + Außen, sonst letzte Außentemperatur mit Zeitangabe |
 | 21.12.2026 | **Startseite „Auto“** im Tesla-Stil (Ladestand, Foto, vier Schnellsymbole, Karte, Listenzeilen) als erster Reiter der App · **neutrales Anthrazit** statt Navy in der ganzen App · Klima-Werte bleiben ohne Verbindung sichtbar |

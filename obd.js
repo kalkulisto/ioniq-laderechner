@@ -756,7 +756,7 @@
   // Verbunden, frische Werte und das Auto lädt → der Laderechner zeigt den ECHTEN Ladestand (statt der Schätzung)
   // und die Auto-Karte oben wird zur kompakten Zeile. Sonst: Schätzung wie bisher.
   const FRESH_MS = 180000;
-  let calcStopped = false, lastMerged = false;
+  let calcStopped = false, lastMerged = false, sawCharging = false, autoStart = null;
   const liveCar = () => !!(chan && D.at && D.d1 && D.d5 && Date.now() - D.at.getTime() < FRESH_MS);
   const merged = () => liveCar();   // verbunden + frisch: der Laderechner zeigt den echten Ladestand (lädt oder nicht)
   // Letzter bekannter echter Stand: live aus dem Auto, sonst der zuletzt gespeicherte
@@ -780,6 +780,14 @@
     const lbl = g('socLabel');
     // Echter Stand statt Schätzung: verbunden = immer; sonst, wenn der letzte gelesene Stand NEUER ist als der Laderechner-Start
     const r = realSoc();
+    // Start-Ladestand automatisch = echter Stand, solange verbunden und in dieser Verbindung noch nicht geladen wurde
+    // (während/nach einer Ladung bleibt der Start stehen, sonst wäre „Nachgeladen“ weg)
+    if (!r || !r.live) { sawCharging = false; autoStart = null; }
+    else if (r.power < -0.3) sawCharging = true;
+    else if (!sawCharging && Math.round(r.soc) !== autoStart && !(document.activeElement && document.activeElement.id === 'startSocInput')) {
+      autoStart = Math.round(r.soc);
+      setTimeout(takeIntoCalculator, 0);
+    }
     if (!r || !(r.live || r.at > (ctx.startMs || 0))) { if (lbl) lbl.textContent = 'Geschätzter Ladestand'; return; }
     const soc = r.soc, charging = r.live && r.power < -0.3, kw = -r.power, added = Math.max(0, soc - ctx.startSoc);
     if (lbl) lbl.textContent = r.live ? 'Ladestand · live aus dem Auto' : 'Letzter Ladestand · ' + whenText(r.at);
