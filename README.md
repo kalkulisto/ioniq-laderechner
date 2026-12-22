@@ -10,7 +10,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Web-App (ohne Akkuwerte)** | https://kalkulisto.github.io/ioniq-laderechner/ |
 | **OBD-Adapter** | Vgate iCar Pro 2S (Bluetooth LE, ELM327 v2.3) |
 
-**Stand:** 21.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
+**Stand:** 22.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
 > **Für andere Ioniq-Fahrer:** Gern ausprobieren – privates Bastelprojekt, **ohne Gewähr**, nicht im
 > Play Store. Passt zum **Ioniq Elektro vFL 28 kWh** (2016–2019). Beim Facelift 38 kWh und anderen
@@ -135,9 +135,13 @@ Es geht nichts verloren: alles, was es vorher gab, steht unverändert in den and
   - Blauer Kasten **„Ladung erkannt“** nach dem Laden → **Ins Ladebuch** / **Verwerfen**. Stand das Auto bei Zuhause oder Arbeit,
     steht dort „📍 Zuhause“ bzw. „📍 Arbeit“ – und die **Art** im Ladebuch ist schon passend vorgewählt.
 - **Ladestand / Laderechner** – Prognose aus Startzeit, Start-% und Ladeleistung, mit Fertig-Zeit.
-  **Ist das Auto verbunden und lädt** (Werte jünger als 3 Min.), steht dort der **echte Ladestand** („Ladestand · live aus dem
-  Auto“) samt Balken, kWh-Kacheln und Fertig-Zeit aus der echten Leistung. Sonst bleibt es die **Schätzung**
-  („Geschätzter Ladestand“) – so gibt es immer nur **eine** große Zahl.
+  Sobald die App den **echten Ladestand** kennt, zeigt sie ihn statt der Schätzung – du musst nichts übernehmen:
+  - **Verbunden** (Werte jünger als 3 Min.): „Ladestand · live aus dem Auto“ samt Balken, kWh-Kacheln und – beim Laden – Fertig-Zeit
+    aus der echten Leistung. Lädt das Auto nicht, steht dort „Lädt nicht“ (der Stopp-Knopf des Laderechners ändert daran nichts).
+  - **Nicht verbunden**, aber der letzte gelesene Stand ist **neuer als der Ladestart** im Laderechner: „Letzter Ladestand · heute 08:16“,
+    Status „Zuletzt gelesen“. Ohne so einen Stand (oder wenn du den Ladestart danach gesetzt hast) bleibt es die **Schätzung**
+    („Geschätzter Ladestand“) – z. B. beim Schnellladen ohne Verbindung.
+  So gibt es immer nur **eine** große Zahl.
 - Die **Uhrzeit-Karte** oben (Uhr, Lade-Status) gibt es nur in diesem Reiter.
 - **Ladedaten anpassen** – AC/DC, Ladestart, Ladeleistung, Start-%, Ziel, Feineinstellung, ntfy.
 
@@ -438,9 +442,10 @@ Die Web-App läuft über **GitHub Pages** (Branch `main`). Nach Änderungen an W
 Cache-Version in `sw.js` (`ioniq-laden-vNN`) erhöhen.
 
 Kommunikation zwischen den Modulen: `obd.js` sendet nach jedem Lesen das Event `nils-obd`;
-`index.html` ruft am Ende jeder Laderechner-Berechnung (1×/s) `window.NilsCalcHook({startSoc, targetSoc, capacity, mode, stopped})`
-auf – `obd.js` setzt darin den echten Ladestand ein (nur wenn verbunden, Werte < 3 Min., Leistung < −0,3 kW, nicht gestoppt;
-AC: Fertig-Zeit aus echter Leistung, DC: nur Zahlen/Balken). `layout.js` verschiebt `#lbListDetails` über die Statistik und blendet
+`index.html` ruft am Ende jeder Laderechner-Berechnung (1×/s) `window.NilsCalcHook({startSoc, targetSoc, capacity, mode, stopped, startMs})`
+auf – `obd.js` setzt darin den echten Ladestand ein (`realSoc()`: verbunden mit Werten < 3 Min. = live, auch ohne Laden → Status „Lädt nicht“;
+sonst `nils-obd-last`, wenn `LAST.at > startMs`, also neuer als der Ladestart des Laderechners; AC beim Laden: Fertig-Zeit aus echter
+Leistung (< −0,3 kW), DC: nur Zahlen/Balken). Die Auto-Karte im Laden-Reiter wird bei Verbindung immer kompakt (`merged()` = `liveCar()`). `layout.js` verschiebt `#lbListDetails` über die Statistik und blendet
 die Uhrzeit-Karte (`#liveClock`-Container, Klasse `nils-hide`) außerhalb des Laden-Reiters aus.
 `layout.js` legt in der App zusätzlich `#panel-auto` an (erster Reiter, Start immer dort, im Browser nicht vorhanden; der Seitenkopf „Nils – Lademonitor“
 wird dort ausgeblendet). `obd.js` füllt ihn in `renderHome()` (Aufruf am Ende von `renderQuick`, `renderHero`, `renderPlaces`, `renderCharge`;
@@ -626,6 +631,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 22.12.2026 | **Laden-Reiter zeigt den echten Ladestand**, wenn er bekannt ist: verbunden immer (auch ohne Laden: „Lädt nicht“), sonst der letzte gelesene Stand, falls neuer als der Ladestart; vorher blieb die Schätzung stehen (z. B. 100 % bei echten 91 %) |
 | 21.12.2026 | Startseite, Zeile **Klima**: bei „Ready“ Innen + Außen, sonst letzte Außentemperatur mit Zeitangabe |
 | 21.12.2026 | **Startseite „Auto“** im Tesla-Stil (Ladestand, Foto, vier Schnellsymbole, Karte, Listenzeilen) als erster Reiter der App · **neutrales Anthrazit** statt Navy in der ganzen App · Klima-Werte bleiben ohne Verbindung sichtbar |
 | 21.12.2026 | Neue Kachel **Verbrauch laut Ladebuch** (Netz-kWh ÷ km, mit Wert der letzten 90 Tage) im Akku-Reiter unter „Lebenszeit & Kilometer“ |

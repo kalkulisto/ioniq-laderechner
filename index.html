@@ -879,7 +879,7 @@
           els.btnStop.classList.toggle('resume', !!stopTime);
         }
         // Haken für Erweiterungen (obd.js: echten Ladestand aus dem Auto einblenden)
-        if (window.NilsCalcHook) { try { window.NilsCalcHook({ startSoc, targetSoc, capacity, mode, stopped: !!stopTime }); } catch (e) {} }
+        if (window.NilsCalcHook) { try { window.NilsCalcHook({ startSoc, targetSoc, capacity, mode, stopped: !!stopTime, startMs: startDate.getTime() }); } catch (e) {} }
       }
 
       // Event-Listener für Slider & Zahleneingaben synchronisieren
