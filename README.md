@@ -10,7 +10,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Web-App (ohne Akkuwerte)** | https://kalkulisto.github.io/ioniq-laderechner/ |
 | **OBD-Adapter** | Vgate iCar Pro 2S (Bluetooth LE, ELM327 v2.3) |
 
-**Stand:** 22.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
+**Stand:** 26.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
 > **Für andere Ioniq-Fahrer:** Gern ausprobieren – privates Bastelprojekt, **ohne Gewähr**, nicht im
 > Play Store. Passt zum **Ioniq Elektro vFL 28 kWh** (2016–2019). Beim Facelift 38 kWh und anderen
@@ -635,6 +635,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 26.12.2026 | Startseite „Auto“: Abstand nach oben, damit „Nils“ nicht unter der Statusleiste klebt |
 | 22.12.2026 | **Start-Ladestand automatisch** = echter Stand (verbunden, noch keine Ladung in dieser Verbindung) |
 | 22.12.2026 | **Laden-Reiter zeigt den echten Ladestand**, wenn er bekannt ist: verbunden immer (auch ohne Laden: „Lädt nicht“), sonst der letzte gelesene Stand, falls neuer als der Ladestart; vorher blieb die Schätzung stehen (z. B. 100 % bei echten 91 %) |
 | 21.12.2026 | Startseite, Zeile **Klima**: bei „Ready“ Innen + Außen, sonst letzte Außentemperatur mit Zeitangabe |

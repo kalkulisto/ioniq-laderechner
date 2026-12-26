@@ -70,7 +70,7 @@ details.obd-dbg[open]>summary::before{content:'▾ '}
 .nils-hero .soc .sub{margin-top:.3rem;font-size:.75rem;color:#a1a1a6;font-variant-numeric:tabular-nums}
 
 /* ---------- Startseite „Auto“ (Reiter 1, Tesla-Stil) ---------- */
-.nils-home{margin-bottom:1.5rem;color:#e5e5ea}
+.nils-home{margin-bottom:1.5rem;color:#e5e5ea;padding-top:2.25rem}  /* Platz für die Statusleiste, da der Seitenkopf hier ausgeblendet ist */
 .nils-home .th-name{font-size:1.5rem;font-weight:700;color:#fff;line-height:1.2}
 .nils-home .th-car{font-size:.8125rem;color:#86868b;margin-top:.125rem;font-variant-numeric:tabular-nums}
 .nils-home .th-batt{display:flex;align-items:center;gap:.75rem;margin-top:.875rem}
