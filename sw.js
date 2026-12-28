@@ -1,6 +1,6 @@
 // Offline-Cache für den Ioniq Laderechner
-const CACHE = 'ioniq-laden-v51';
-const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'qrcode.js', 'obd.js', 'obd.css', 'layout.js', 'layout.css'];
+const CACHE = 'ioniq-laden-v52';
+const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'qrcode.js', 'obd.js', 'obd.css', 'layout.js', 'layout.css', 'strecke.js', 'route/index.html', 'route/route.js', 'route/route.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -8,6 +8,8 @@
 - Web-Dateien geändert (`index.html`, `layout.*`, `obd.*`, `qrcode.js`) → Cache-Version in `sw.js` erhöhen.
 - Neue Web-Datei → in `sw.js` (ASSETS), `android-app/package.json` (`assemble`) und
   `.github/workflows/android-app.yml` (`paths`) eintragen.
+- Ordner `route/` ist ein fertiger Baustein aus `kalkulisto/ladestopp` (`npm run build:nils`) – hier nichts von Hand
+  ändern, sondern dort ändern, bauen und die drei Dateien kopieren.
 - Kern-Logik in `index.html` möglichst nicht umbauen; Erweiterungen als eigene Module
   (Muster: `layout.js`, `obd.js`) und über vorhandene Felder/Buttons ankoppeln.
 - Vor dem Push im Browser mit simuliertem BleClient testen (Mock für `ble-bundle.js`,

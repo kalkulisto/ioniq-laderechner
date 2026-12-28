@@ -765,6 +765,7 @@
     if (LAST && LAST.d5 && LAST.d5.socDisplay != null) return { soc: LAST.d5.socDisplay, at: LAST.at, live: false, power: LAST.d1 ? LAST.d1.power : 0 };
     return null;
   }
+  window.NilsSoc = realSoc;          // für den Reiter „Route“ (strecke.js)
   const hh = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   const BADGE = {
     on: ['px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1.5', 'w-2 h-2 rounded-full bg-amber-400 animate-pulse'],
@@ -889,6 +890,7 @@
     car: '<path d="M5 16l1.5-5.5A2 2 0 018.4 9h7.2a2 2 0 011.9 1.5L19 16M3 16h18v3H3zM7 19v2M17 19v2"/>',
     book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
     gauge: '<path d="M4 18a8 8 0 1116 0M12 18l4-6"/>',
+    route: '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 000-7H9a3.5 3.5 0 010-7h6.5"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
   };
   const hi = (n, cls) => `<svg class="${cls || 'hi'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HI[n]}</svg>`;
@@ -962,6 +964,7 @@
     h += row('fan', 'Klima', hvLive ? `Innen ${nf(hvLive.inside, 0)} °C · Außen ${nf(hvLive.outside, 0)} °C` : hvOld ? `Außen ${nf(hvOld.outside, 0)} °C · ${whenText(hvOld.at || (LAST && LAST.at))}` : 'noch keine Werte', 'akku');
     h += row('pin', 'Standort', POS ? (pl ? 'bei ' + PLACE_NAME[pl] : 'zuletzt ' + whenText(POS.at)) : 'noch nicht bekannt', 'places');
     h += row('car', 'Laden', 'Laderechner', 'laden');
+    h += row('route', 'Route', 'Ladestopps planen', 'route');
     h += row('book', 'Ladebuch', lb.n ? lb.n + (lb.n === 1 ? ' Ladung' : ' Ladungen') : 'leer', 'buch');
     h += row('gauge', 'Verbrauch', cons && cons.ok ? nf(cons.per100) + ' kWh / 100 km' : 'aussagekräftig ab 200 km', 'akku');
     h += '</div>';

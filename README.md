@@ -10,7 +10,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Web-App (ohne Akkuwerte)** | https://kalkulisto.github.io/ioniq-laderechner/ |
 | **OBD-Adapter** | Vgate iCar Pro 2S (Bluetooth LE, ELM327 v2.3) |
 
-**Stand:** 26.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
+**Stand:** 28.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
 > **Für andere Ioniq-Fahrer:** Gern ausprobieren – privates Bastelprojekt, **ohne Gewähr**, nicht im
 > Play Store. Passt zum **Ioniq Elektro vFL 28 kWh** (2016–2019). Beim Facelift 38 kWh und anderen
@@ -54,6 +54,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 |---|---|---|
 | Laderechner AC/DC mit Fertig-Zeit | ✅ | ✅ |
 | Ladebuch, Statistik, Verbrauch | ✅ | ✅ |
+| **Route:** Schnelllader entlang der Strecke, Übergabe an Google Maps | ✅ mit Ladestand aus dem Auto | ✅ |
 | Google-Tabelle, ntfy-Benachrichtigung | ✅ | ✅ |
 | **Akkuwerte live** (SoC, SoH, Leistung, Temperatur, Zellen …) | ✅ | – |
 | **Ladung automatisch erkennen** → Ladebuch | ✅ | – |
@@ -96,7 +97,7 @@ auch am PC/Tablet nutzen willst.
 
 ## Die Reiter
 
-In der Android-App gibt es vier Reiter (**Auto · Laden · Akku · Ladebuch**), im Browser nur Laden und Ladebuch.
+In der Android-App gibt es fünf Reiter (**Auto · Laden · Route · Akku · Ladebuch**), im Browser Laden, Route und Ladebuch.
 Die App startet immer auf der Startseite **Auto**. Das Aussehen ist neutral **anthrazit** (schwarz/dunkelgrau, Grün fürs Laden) –
 im Browser und in der App gleich.
 
@@ -113,7 +114,7 @@ Im Stil der Tesla-App – **nur Anzeige**, Nils liest nur und steuert das Auto n
 - **Karte:** nach dem Laden **„Ladung erkannt“** mit **Ins Ladebuch / Verwerfen**, während des Ladens „Lädt · x kW“, sonst die
   **letzte Ladung** aus dem Ladebuch (Antippen öffnet das Ladebuch).
 - **Zeilen mit Pfeil**, jede führt zur vorhandenen Seite: **Akku** (Gesundheit, 12 V) · **Klima** (bei „Ready“: Innen und Außen live; sonst die zuletzt gemessene Außentemperatur mit Zeit, z. B. „Außen 7 °C · heute 08:15“) ·
-  **Standort** (springt zu „Orte“ im Akku-Reiter) · **Laden** (Laderechner) · **Ladebuch** · **Verbrauch** (laut Ladebuch).
+  **Standort** (springt zu „Orte“ im Akku-Reiter) · **Laden** (Laderechner) · **Route** (Ladestopps planen) · **Ladebuch** · **Verbrauch** (laut Ladebuch).
 
 Es geht nichts verloren: alles, was es vorher gab, steht unverändert in den anderen Reitern.
 
@@ -150,6 +151,22 @@ Es geht nichts verloren: alles, was es vorher gab, steht unverändert in den and
 - **Ladedaten anpassen** – AC/DC, Ladestart, Ladeleistung, Start-%, Ziel, Feineinstellung, ntfy.
 
 Ein **blauer Punkt** am Reiter zeigt eine erkannte, noch nicht eingetragene Ladung.
+
+### 🧭 Route
+
+Sucht Schnelllader (CCS ab 100 kW) entlang einer Strecke – bevorzugt **EnBW, Tesla und EWE Go**. Braucht Internet.
+
+1. **Start** leer lassen (= dein Standort) oder Ort eingeben, **Ziel** eingeben.
+2. **Akku jetzt:** In der App steht hier von selbst der **Ladestand aus dem Auto**, wenn er live oder höchstens 30 Minuten alt ist.
+   Ältere Werte bietet Nils mit Uhrzeit zum Antippen an – seitdem könntest du gefahren sein oder geladen haben.
+   Änderst du die Zahl von Hand, bleibt deine Zahl stehen.
+3. **Mindestens am Stopp**, **Laden bis** (höchstens 94 %) und **Verbrauch** wählen: Normal 15, Kühl 18, Winter 21 kWh/100 km.
+4. **Ladestopps suchen** → Akkuverlauf, Karte und Stopps mit Alternativen. Nils sagt, bis wie viel Prozent du mindestens laden musst
+   und ob höheres Laden einen Stopp spart.
+5. **In Navi öffnen** startet Google Maps zu einer Säule, **Ganze Route in Google Maps** übergibt das Ziel mit allen Ladestopps.
+
+**Nicht berücksichtigt:** Höhenprofil, Wetter, Belegung, Preise. Plane bei Kälte und Gegenwind Reserve ein.
+Die Säulen stammen aus dem Ladesäulenregister der Bundesnetzagentur (nur Deutschland, monatlich neu).
 
 ### 🔋 Akku (nur App)
 
@@ -433,6 +450,8 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 |---|---|
 | `index.html` | Kern-App: Laderechner, Ladebuch, Statistik, Google-Sync, ntfy (HTML/CSS/JS) |
 | `layout.js`, `layout.css` | Reiter-Layout: verteilt die Bereiche auf 🚗 Auto (nur App) · ⚡ Laden · 🔋 Akku · 📒 Ladebuch, ohne die Kern-Logik zu ändern |
+| `strecke.js` | Reiter 🧭 Route: lädt den Baustein aus `route/` in einen Rahmen und schickt ihm den Ladestand aus dem Auto |
+| `route/` | fertiger Baustein aus `kalkulisto/ladestopp` (`npm run build:nils`), **nicht von Hand ändern** |
 | `obd.js`, `obd.css` | Akku-Bereich: BLE/ELM327, Dekodierung, Dashboard, Live, Lade-Erkennung, Kilometer, Auto-Karte. Nur in der App aktiv (`Capacitor.isNativePlatform()`) |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | Web-App: Installation, Offline-Cache, Icons |
 | `qrcode.js` | QR-Code (qrcode-generator, MIT) |
@@ -457,6 +476,10 @@ wird dort ausgeblendet). `obd.js` füllt ihn in `renderHome()` (Aufruf am Ende v
 `nils-obd-last` (`hvac`) mitgespeichert, damit es auch ohne Verbindung dasteht. **Farben:** neutrale Palette (z. B. `#0b0b0c` Hintergrund,
 `#161618` Karten, `#2a2a2d` Rahmen, `#86868b`/`#a1a1a6` Text) ersetzt das frühere Navy in `index.html`, `layout.css`, `obd.css`, `obd.js`
 und `manifest.webmanifest` (auch die Tailwind-`rgb()`-Werte der Slate-Klassen).
+**Route:** `layout.js` legt `#panel-route` an und sendet bei jedem Reiterwechsel das Event `nils-tab` (detail = id). `strecke.js` lädt beim
+ersten Öffnen `route/index.html` in ein iframe (gleicher Ursprung). Der Baustein meldet `nils-route-ready` per `postMessage`, dann und nach jedem
+`nils-obd` antwortet `strecke.js` mit `{type:'nils-soc', soc, at, live}` aus `window.NilsSoc` (= `realSoc()` in `obd.js`). Säulendaten kommen zur Laufzeit von
+`https://kalkulisto.github.io/ladestopp/stations.json` – das Repo `kalkulisto/ladestopp` samt GitHub Pages muss also bestehen bleiben.
 `layout.js` stellt `window.NilsTabs.show(id)` und `.badge(id, an)` bereit; die Übernahme in Laderechner
 und Ladebuch erfolgt über die vorhandenen Felder/Buttons (`startSocInput`, `btnSetNow`, `lbNewBtn`, `lb*`).
 
@@ -635,6 +658,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 28.12.2026 | Neuer Reiter **🧭 Route**: Ladestopps entlang einer Strecke (aus der App „Ladestopp“), Akkustand kommt aus dem Auto, Übergabe an Google Maps · Zeile „Route“ auf der Startseite |
 | 26.12.2026 | Startseite „Auto“: Abstand nach oben, damit „Nils“ nicht unter der Statusleiste klebt |
 | 22.12.2026 | **Start-Ladestand automatisch** = echter Stand (verbunden, noch keine Ladung in dieser Verbindung) |
 | 22.12.2026 | **Laden-Reiter zeigt den echten Ladestand**, wenn er bekannt ist: verbunden immer (auch ohne Laden: „Lädt nicht“), sonst der letzte gelesene Stand, falls neuer als der Ladestart; vorher blieb die Schätzung stehen (z. B. 100 % bei echten 91 %) |

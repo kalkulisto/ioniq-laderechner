@@ -1,8 +1,9 @@
 /*
- * Nils – Reiter-Layout: verteilt die vorhandenen Bereiche auf drei Reiter,
+ * Nils – Reiter-Layout: verteilt die vorhandenen Bereiche auf Reiter,
  * ohne die eigentliche App-Logik anzufassen.
  *   🚗 Auto     – (nur App) Startseite im Stil der Tesla-App, Inhalt kommt aus obd.js
  *   ⚡ Laden    – (App: Kurzübersicht Auto) · Ladestatus · Ladedaten
+ *   🧭 Route    – Ladestopps entlang einer Strecke, Inhalt kommt aus strecke.js
  *   🔋 Akku     – Akku-Bereich (nur in der Android-App)
  *   📒 Ladebuch – Ladebuch, Statistik, Sheet-Verbindung
  */
@@ -18,9 +19,10 @@
   const host = status.parentElement;
 
   const mk = (id) => { const d = document.createElement('div'); d.id = id; d.className = 'nils-panel'; return d; };
-  const pAuto = mk('panel-auto'), pLaden = mk('panel-laden'), pAkku = mk('panel-akku'), pBuch = mk('panel-buch');
+  const pAuto = mk('panel-auto'), pLaden = mk('panel-laden'), pRoute = mk('panel-route'), pAkku = mk('panel-akku'), pBuch = mk('panel-buch');
   host.insertBefore(pLaden, status);
-  host.insertBefore(pAkku, pLaden.nextSibling);
+  host.insertBefore(pRoute, pLaden.nextSibling);
+  host.insertBefore(pAkku, pRoute.nextSibling);
   host.insertBefore(pBuch, pAkku.nextSibling);
   pLaden.append(status, input);
   if (akku) pAkku.append(akku);
@@ -38,6 +40,7 @@
   const tabs = [
     ...(isApp ? [{ id: 'auto', ic: '🚗', label: 'Auto', panel: pAuto }] : []),
     { id: 'laden', ic: '⚡', label: 'Laden', panel: pLaden },
+    { id: 'route', ic: '🧭', label: 'Route', panel: pRoute },
     ...(isApp ? [{ id: 'akku', ic: '🔋', label: 'Akku', panel: pAkku }] : []),
     { id: 'buch', ic: '📒', label: 'Ladebuch', panel: pBuch },
   ];
@@ -53,11 +56,12 @@
   function show(id, scroll = true) {
     if (!tabs.some((t) => t.id === id)) id = 'laden';
     tabs.forEach((t) => { t.panel.hidden = t.id !== id; });
-    if (pageHead && isApp) pageHead.classList.toggle('nils-hide', id === 'auto');
+    if (pageHead) pageHead.classList.toggle('nils-hide', id === 'auto' || id === 'route');
     if (clockBox) clockBox.classList.toggle('nils-hide', id !== 'laden');
     bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
     try { localStorage.setItem('nils-tab', id); } catch (_) {}
     if (scroll) window.scrollTo({ top: 0 });
+    document.dispatchEvent(new CustomEvent('nils-tab', { detail: id }));
   }
   bar.addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) show(b.dataset.tab); });
 
