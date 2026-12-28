@@ -411,6 +411,8 @@ Ohne Tabelle: CSV exportieren / importieren.
 | Position beim letzten Lesen, Orte Zuhause/Arbeit | Gerät (`nils-obd-pos`, `nils-obd-places`) | bleibt auf dem Handy, kein Sheet-Abgleich; nach Neuinstallation Orte neu setzen |
 | Foto von Nils (verkleinert, ca. 150–250 KB) | Gerät (`nils-obd-photo`) | nach Neuinstallation neu wählen |
 | Zellspannungen (1 Schnappschuss pro Tag, 90 Tage) | Gerät (`nils-obd-cells`) | – |
+| Schlüssel im Reiter Route (freiwillig, unter „Einstellungen“) | Gerät (`ladestopp.keys`) | kein Sheet-Abgleich; nach Neuinstallation neu eintragen |
+| Start und Ziel im Reiter Route | werden nicht gespeichert | gehen für Adresssuche und Route ins Internet (Photon und OSRM, mit Schlüssel OpenRouteService) – bei leerem Start auch dein Standort |
 | Geplante Benachrichtigung | ntfy.sh (max. 3 Tage) | – |
 
 Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die lokalen Daten – die Tabelle ist das Backup.
@@ -436,6 +438,12 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | Standort: „Zeitüberschreitung“ / „zu ungenau“ | Ortung braucht freien Himmel oder ein paar Sekunden – am Fenster/draußen nochmal; Standortdienst des Handys an? |
 | Art im Ladebuch nicht vorgewählt | Orte nicht festgelegt, Auto stand außerhalb von 250 m, oder beim Lesen gab es keine Ortung (Standort erlaubt?) |
 | Ladung fehlt in der Tabelle | App öffnen – der Abgleich schickt sie nach; sonst „Alle hochladen“ |
+| Route: „Demo mit erfundenen Ladestationen“ | Die Säulendaten waren nicht abrufbar → App schließen und neu öffnen. Bleibt es dabei: Gibt es das Repo `kalkulisto/ladestopp` samt GitHub Pages noch? |
+| Route: „Adresssuche (Photon) ist nicht erreichbar“ | Internet prüfen, später erneut suchen. Passiert es öfter: kostenlosen OpenRouteService-Schlüssel unter „Einstellungen“ eintragen |
+| Route: „keine passende Säule erreichbar“ | Mit mehr Akku starten, „Laden bis“ erhöhen oder „Mindestens am Stopp“ senken |
+| Route: Akkustand wird nur angeboten, nicht eingetragen | Der Wert ist älter als 30 Minuten → antippen oder das Auto verbinden |
+| Route: Säule liegt an einer Raststätte | Fahrtrichtung prüfen – sie steht nicht in den Daten |
+| Route: Knopf „Ganze Route in Google Maps“ fehlt | Mehr als neun Ladestopps nimmt Google Maps nicht an → Säulen einzeln öffnen |
 | Adapter abziehen? | Im Alltag nein (Schlafstrom ≈ 3 mA). Bei Standzeiten ab 1–2 Wochen, schwacher 12-V-Batterie oder in der Werkstatt ja |
 | Alte Version (Web-App) | App mit Internet öffnen, schließen, erneut öffnen |
 | Prognose zu schnell/langsam | Ladeleistung anpassen: Wallbox-kWh ÷ Ladedauer = reale kW |
@@ -449,7 +457,7 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | Datei | Zweck |
 |---|---|
 | `index.html` | Kern-App: Laderechner, Ladebuch, Statistik, Google-Sync, ntfy (HTML/CSS/JS) |
-| `layout.js`, `layout.css` | Reiter-Layout: verteilt die Bereiche auf 🚗 Auto (nur App) · ⚡ Laden · 🔋 Akku · 📒 Ladebuch, ohne die Kern-Logik zu ändern |
+| `layout.js`, `layout.css` | Reiter-Layout: verteilt die Bereiche auf 🚗 Auto (nur App) · ⚡ Laden · 🧭 Route · 🔋 Akku (nur App) · 📒 Ladebuch, ohne die Kern-Logik zu ändern |
 | `strecke.js` | Reiter 🧭 Route: lädt den Baustein aus `route/` in einen Rahmen und schickt ihm den Ladestand aus dem Auto |
 | `route/` | fertiger Baustein aus `kalkulisto/ladestopp` (`npm run build:nils`), **nicht von Hand ändern** |
 | `obd.js`, `obd.css` | Akku-Bereich: BLE/ELM327, Dekodierung, Dashboard, Live, Lade-Erkennung, Kilometer, Auto-Karte. Nur in der App aktiv (`Capacitor.isNativePlatform()`) |
@@ -486,7 +494,7 @@ und Ladebuch erfolgt über die vorhandenen Felder/Buttons (`startSocInput`, `btn
 ## Android-App bauen
 
 - **Capacitor 8** + **@capacitor-community/bluetooth-le 8** (`android-app/package.json`).
-- `npm run build:www` kopiert `index.html`, `layout.*`, `obd.*`, `qrcode.js`, Manifest und Icons nach
+- `npm run build:www` kopiert `index.html`, `layout.*`, `obd.*`, `strecke.js`, `route/`, `qrcode.js`, Manifest und Icons nach
   `android-app/www/` und bündelt den BLE-Client (`src/ble.js` → `www/ble-bundle.js`, esbuild).
 - Das native Projekt `android-app/android/` liegt **im Repo** (seit 16.12.2026, wegen Android Auto).
   Icons wurden einmalig mit `@capacitor/assets` aus `android-app/assets/` erzeugt.
@@ -644,6 +652,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 ## Ideen & offene Punkte
 
+- Route: eigener Verbrauchswert aus Ladebuch und Fahrten neben 15/18/21 kWh/100 km; Höhenprofil
 - Akku-kWh als eigene Spalte im Sheet → Ladeverlust je Ladeart in der Statistik
 - Bordladegerät (AC-Seite) auslesen → Wallbox-kWh ohne Abtippen
 - Ehrlicher SoH aus Δ kWh ÷ Δ BMS-SoC über viele Ladungen
