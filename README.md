@@ -161,9 +161,12 @@ Sucht Schnelllader (CCS ab 100 kW) entlang einer Strecke – bevorzugt **EnBW, T
    Ältere Werte bietet Nils mit Uhrzeit zum Antippen an – seitdem könntest du gefahren sein oder geladen haben.
    Änderst du die Zahl von Hand, bleibt deine Zahl stehen.
 3. **Mindestens am Stopp**, **Laden bis** (höchstens 94 %) und **Verbrauch** wählen: Normal 15, Kühl 18, Winter 21 kWh/100 km.
-4. **Ladestopps suchen** → Akkuverlauf, Karte und Stopps mit Alternativen. Nils sagt, bis wie viel Prozent du mindestens laden musst
+4. **Nur autobahnnah** (standardmäßig an) zeigt nur Säulen mit höchstens 3 km Umweg, hin und zurück. Dafür liegt ein Stopp manchmal früher.
+   Findet sich so nichts, schlägt Nils eine Säule mit größerem Umweg vor und sagt es dazu. Abseits der Autobahn heißt der Schalter „nah an der Route“.
+   Der Umweg ist aus der Luftlinie geschätzt – ist die nächste Ausfahrt weit weg, kann er größer sein.
+5. **Ladestopps suchen** → Akkuverlauf, Karte und Stopps mit Alternativen. Nils sagt, bis wie viel Prozent du mindestens laden musst
    und ob höheres Laden einen Stopp spart.
-5. **In Navi öffnen** startet Google Maps zu einer Säule, **Ganze Route in Google Maps** übergibt das Ziel mit allen Ladestopps.
+6. **In Navi öffnen** startet Google Maps zu einer Säule, **Ganze Route in Google Maps** übergibt das Ziel mit allen Ladestopps.
 
 **Nicht berücksichtigt:** Höhenprofil, Wetter, Belegung, Preise. Plane bei Kälte und Gegenwind Reserve ein.
 Die Säulen stammen aus dem Ladesäulenregister der Bundesnetzagentur (nur Deutschland, monatlich neu).
@@ -667,6 +670,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 28.12.2026 | Reiter Route: Schalter **Nur autobahnnah** (höchstens 3 km Umweg, standardmäßig an) |
 | 28.12.2026 | Neuer Reiter **🧭 Route**: Ladestopps entlang einer Strecke (aus der App „Ladestopp“), Akkustand kommt aus dem Auto, Übergabe an Google Maps · Zeile „Route“ auf der Startseite |
 | 26.12.2026 | Startseite „Auto“: Abstand nach oben, damit „Nils“ nicht unter der Statusleiste klebt |
 | 22.12.2026 | **Start-Ladestand automatisch** = echter Stand (verbunden, noch keine Ladung in dieser Verbindung) |
