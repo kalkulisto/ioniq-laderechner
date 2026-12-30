@@ -10,7 +10,7 @@ erkennen** und ins Ladebuch übernehmen, Statistik, Google-Tabelle und Push-Bena
 | **Web-App (ohne Akkuwerte)** | https://kalkulisto.github.io/ioniq-laderechner/ |
 | **OBD-Adapter** | Vgate iCar Pro 2S (Bluetooth LE, ELM327 v2.3) |
 
-**Stand:** 29.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
+**Stand:** 30.12.2026 · siehe [Änderungsverlauf](#änderungsverlauf)
 
 > **Für andere Ioniq-Fahrer:** Gern ausprobieren – privates Bastelprojekt, **ohne Gewähr**, nicht im
 > Play Store. Passt zum **Ioniq Elektro vFL 28 kWh** (2016–2019). Beim Facelift 38 kWh und anderen
@@ -168,7 +168,12 @@ Sucht Schnelllader (CCS ab 100 kW) entlang einer Strecke – bevorzugt **EnBW, T
    Der Umweg ist aus der Luftlinie geschätzt – ist die nächste Ausfahrt weit weg, kann er größer sein.
 5. **Ladestopps suchen** → Akkuverlauf, Karte und Stopps mit Alternativen. Nils sagt, bis wie viel Prozent du mindestens laden musst
    und ob höheres Laden einen Stopp spart.
+   Säulen auf den ersten 5 km schlägt Nils normalerweise nicht vor. Reicht der Akku aber nicht bis zur ersten Säule auf der Strecke,
+   steht als erster Stopp **Vor der Abfahrt laden** mit dem nächsten Schnelllader am Start (bis 15 km entfernt).
 6. **In Navi öffnen** startet Google Maps zu einer Säule, **Ganze Route in Google Maps** übergibt das Ziel mit allen Ladestopps.
+
+**Schnelllader in der Nähe:** Der Knopf listet die zehn nächsten Säulen (CCS ab 100 kW, alle Anbieter) im Umkreis von 25 km – um dein
+Startfeld oder, wenn es leer ist, um deinen Standort. Sortiert nach Entfernung (Luftlinie), jeweils mit **In Navi öffnen**. Ein Ziel brauchst du dafür nicht.
 
 **Nicht berücksichtigt:** Höhenprofil, Wetter, Belegung, Preise. Plane bei Kälte und Gegenwind Reserve ein.
 Die Säulen stammen aus dem Ladesäulenregister der Bundesnetzagentur (nur Deutschland, monatlich neu).
@@ -446,6 +451,7 @@ Android-App und Web-App haben **getrennte** Speicher. Deinstallieren löscht die
 | Route: „Demo mit erfundenen Ladestationen“ | Die Säulendaten waren nicht abrufbar → App schließen und neu öffnen. Bleibt es dabei: Gibt es das Repo `kalkulisto/ladestopp` samt GitHub Pages noch? |
 | Route: „Adresssuche (Photon) ist nicht erreichbar“ | Internet prüfen, später erneut suchen. Passiert es öfter: kostenlosen OpenRouteService-Schlüssel unter „Einstellungen“ eintragen |
 | Route: „keine passende Säule erreichbar“ | Mit mehr Akku starten, „Laden bis“ erhöhen, „Mindestens am Stopp“ oder „Mindestens am Ziel“ senken |
+| Route: bekannte Säule wird nicht vorgeschlagen | Nils zeigt nur passende Stopps für die Strecke, keine vollständige Liste → **Schnelllader in der Nähe** nutzen. Fehlt sie auch dort, steht sie nicht (oder mit unter 100 kW) im Register |
 | Route: Akkustand wird nur angeboten, nicht eingetragen | Der Wert ist älter als 30 Minuten → antippen oder das Auto verbinden |
 | Route: Säule liegt an einer Raststätte | Fahrtrichtung prüfen – sie steht nicht in den Daten |
 | Route: Knopf „Ganze Route in Google Maps“ fehlt | Mehr als neun Ladestopps nimmt Google Maps nicht an → Säulen einzeln öffnen |
@@ -672,6 +678,7 @@ Nur in `obd.js` (Android Auto liest das Klima nicht).
 
 | Datum | Änderung |
 |---|---|
+| 30.12.2026 | Reiter Route: **Schnelllader in der Nähe** und **Vor der Abfahrt laden** bei zu wenig Akku |
 | 29.12.2026 | Reiter Route: **Mindestens am Ziel** – gewünschter Akkustand bei Ankunft |
 | 28.12.2026 | Reiter Route: Schalter **Nur autobahnnah** (höchstens 3 km Umweg, standardmäßig an) |
 | 28.12.2026 | Neuer Reiter **🧭 Route**: Ladestopps entlang einer Strecke (aus der App „Ladestopp“), Akkustand kommt aus dem Auto, Übergabe an Google Maps · Zeile „Route“ auf der Startseite |
